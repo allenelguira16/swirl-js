@@ -72,21 +72,21 @@ function mountChild(parent, value, before) {
     const regionOwner = createOwner(value.owner && !value.owner.disposed ? value.owner : getOwner());
 
     const render = () => {
-      const disposePrevious = disposeCurrent;
-      disposeCurrent = () => {};
-      disposePrevious();
-
       const branchOwner = createOwner(regionOwner);
       try {
         const nextValue = runWithOwner(branchOwner, value.getter);
         const handle = runWithOwner(branchOwner, () => mountChild(parent, nextValue, end));
         let active = true;
-        disposeCurrent = () => {
+        const disposeNext = () => {
           if (!active) return;
           active = false;
           handle.dispose();
           disposeOwner(branchOwner);
         };
+
+        // Retain the previous branch until the replacement mounts successfully.
+        disposeCurrent();
+        disposeCurrent = disposeNext;
         return disposeCurrent;
       } catch (error) {
         const pendingBoundary = runWithOwner(
@@ -99,7 +99,6 @@ function mountChild(parent, value, before) {
         );
 
         disposeOwner(branchOwner);
-        disposeCurrent = () => {};
 
         if (error && typeof error.promise?.then === "function" && pendingBoundary) {
           pendingBoundary(error);

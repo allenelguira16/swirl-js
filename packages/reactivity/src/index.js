@@ -121,9 +121,15 @@ function notify(source) {
       observer.dirty = true;
       evaluateComputed(observer);
 
+      const valueChanged = observer.equals === false
+        ? true
+        : typeof observer.equals === "function"
+          ? !observer.equals(previousValue, observer.value)
+          : !Object.is(previousValue, observer.value);
+
       if (
         wasPending !== observer.pending ||
-        !Object.is(previousValue, observer.value) ||
+        valueChanged ||
         previousError !== observer.error
       ) {
         notify(observer.source);
@@ -263,7 +269,7 @@ export function $renderEffect(compute) {
   return createEffect(compute, true);
 }
 
-export function $computed(compute) {
+export function $computed(compute, options = {}) {
   if (typeof compute !== "function") throw new TypeError("A computed value requires a getter.");
 
   const observer = {
@@ -281,7 +287,8 @@ export function $computed(compute) {
     initialized: false,
     running: false,
     active: true,
-    owner: activeOwner
+    owner: activeOwner,
+    equals: options.equals
   };
 
   const dispose = () => {

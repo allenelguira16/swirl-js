@@ -195,3 +195,21 @@ test("captureOwner and bindOwner preserve the current owner", () => {
   assert.equal(captured, owner);
   assert.equal(callbackOwner, owner);
 });
+
+
+test("computed equality option can suppress or force downstream updates", async () => {
+  const source = $state(1);
+  const alwaysEqual = $computed(() => source.value, { equals: () => true });
+  const neverEqual = $computed(() => source.value % 2, { equals: false });
+  const equalSeen = [];
+  const forcedSeen = [];
+
+  $effect(() => equalSeen.push(alwaysEqual.value));
+  $effect(() => forcedSeen.push(neverEqual.value));
+
+  source.value = 3;
+  await tick();
+
+  assert.deepEqual(equalSeen, [1]);
+  assert.deepEqual(forcedSeen, [1, 1]);
+});
