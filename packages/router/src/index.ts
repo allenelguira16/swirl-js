@@ -363,7 +363,7 @@ function updateFallbackURL(to, method) {
 
 function activeLocation(location) {
   if (location) return location;
-  try { return useRouter().state.location; } catch { return $location; }
+  try { return (useRouter as () => any)().state.location; } catch { return $location; }
 }
 
 export function currentLocation() {
