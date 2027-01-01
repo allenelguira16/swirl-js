@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 
-import { $computed, $state, onDestroy } from "../../reactivity/src/index.js";
+import { $state, onDestroy } from "../../reactivity/src/index.js";
 import { renderToDOM } from "../src/index.js";
 import { Await, Catch, createContext, lazy } from "../../../src/index.js";
 import { dynamic, jsx } from "../../../src/jsx-runtime.js";
@@ -193,15 +193,14 @@ test("lazy component instances all update from the shared loader", async () => {
 });
 
 
-test("Await only re-shows the fallback for later pending work when suspense is enabled", async () => {
+test("Await keeps resolved content during later pending reads by default", async () => {
   const dom = setupDOM();
   const container = document.createElement("div");
-  const refresh = $state(false);
-  let finish;
-
-  const value = $computed(() => {
-    if (!refresh.value) return "Ready";
-    return new Promise((resolvePromise) => { finish = resolvePromise; });
+  const resourcePending = $state(false);
+  const value = $state("Ready");
+  let resolveResource;
+  const resourcePromise = new Promise((resolvePromise) => {
+    resolveResource = resolvePromise;
   });
 
   const app = () => {
@@ -209,7 +208,12 @@ test("Await only re-shows the fallback for later pending work when suspense is e
     Object.defineProperty(props, "children", {
       enumerable: true,
       get() {
-        return jsx("p", { children: [dynamic(() => value.value)] });
+        return jsx("p", {
+          children: [dynamic(() => {
+            if (resourcePending.value) throw { promise: resourcePromise };
+            return value.value;
+          })]
+        });
       }
     });
     return jsx(Await, props);
@@ -219,10 +223,56 @@ test("Await only re-shows the fallback for later pending work when suspense is e
   await new Promise((resolvePromise) => setImmediate(resolvePromise));
   assert.equal(container.textContent, "Ready");
 
-  refresh.value = true;
+  resourcePending.value = true;
   assert.equal(container.textContent, "Ready");
 
-  finish("Updated");
+  value.value = "Updated";
+  resourcePending.value = false;
+  resolveResource("Updated");
+  await new Promise((resolvePromise) => setImmediate(resolvePromise));
+  assert.equal(container.textContent, "Updated");
+
+  unmount();
+  dom.window.close();
+});
+
+test("Await re-shows its fallback for later pending reads with suspense enabled", async () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  const resourcePending = $state(false);
+  const value = $state("Ready");
+  let resolveResource;
+  const resourcePromise = new Promise((resolvePromise) => {
+    resolveResource = resolvePromise;
+  });
+
+  const app = () => {
+    const props = { fallback: "Loading...", suspense: true };
+    Object.defineProperty(props, "children", {
+      enumerable: true,
+      get() {
+        return jsx("p", {
+          children: [dynamic(() => {
+            if (resourcePending.value) throw { promise: resourcePromise };
+            return value.value;
+          })]
+        });
+      }
+    });
+    return jsx(Await, props);
+  };
+
+  const unmount = renderToDOM(app, container);
+  await new Promise((resolvePromise) => setImmediate(resolvePromise));
+  assert.equal(container.textContent, "Ready");
+
+  resourcePending.value = true;
+  await new Promise((resolvePromise) => setImmediate(resolvePromise));
+  assert.equal(container.textContent, "Loading...");
+
+  value.value = "Updated";
+  resourcePending.value = false;
+  resolveResource("Updated");
   await new Promise((resolvePromise) => setImmediate(resolvePromise));
   assert.equal(container.textContent, "Updated");
 
