@@ -1,0 +1,11 @@
+{
+  "name": "@swirl-js/server",
+  "version": "0.1.0",
+  "description": "Independent server rendering backend for Swirl.",
+  "license": "ISC",
+  "type": "module",
+  "files": [
+    "README.md"
+  ],
+  "exports": {}
+}

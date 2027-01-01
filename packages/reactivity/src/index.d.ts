@@ -1,0 +1,70 @@
+export declare class NotReadyError extends Error {
+  readonly promise: Promise<unknown>;
+}
+
+export declare class PendingReadError extends NotReadyError {
+  readonly promise: Promise<unknown>;
+}
+
+export interface State<T> {
+  value: T;
+  readonly pending: boolean;
+}
+
+export interface Computed<T> {
+  readonly value: T;
+}
+
+export type Store<T> = T;
+export type Async<T> = State<T>;
+
+export interface Owner {
+  readonly parent: Owner | null;
+  readonly children: Set<Owner>;
+  readonly cleanups: Set<() => void>;
+  readonly context: Map<symbol, unknown>;
+  disposed: boolean;
+}
+
+export declare function $state<T = undefined>(
+  initialValue?: T | (() => T)
+): State<T>;
+
+export declare function $state<T>(
+  initialValue: PromiseLike<T> | (() => PromiseLike<T>)
+): State<T | undefined>;
+
+export declare function $store<T extends object>(
+  initialValue: T | (() => T)
+): Store<T>;
+
+export declare function $computed<T>(compute: () => T): Computed<T>;
+
+export declare function $effect(
+  compute: () => void | (() => void)
+): () => void;
+
+export declare function $renderEffect(
+  compute: () => void | (() => void)
+): () => void;
+
+export declare function isPending(value: unknown): boolean;
+export declare function resolve<T>(value: State<T> | PromiseLike<T> | (() => T) | T): Promise<T>;
+
+export declare function batch<T>(callback: () => T): T;
+export declare const transaction: typeof batch;
+export declare function untrack<T>(callback: () => T): T;
+export declare function flushSync(): void;
+
+export declare function createOwner(parent?: Owner | null): Owner;
+export declare function getOwner(): Owner | null | undefined;
+export declare function captureOwner(): Owner | null | undefined;
+export declare function bindOwner<Args extends unknown[], Result>(callback: (...args: Args) => Result): (...args: Args) => Result;
+export declare function runWithOwner<T>(owner: Owner | null | undefined, callback: () => T): T;
+export declare function disposeOwner(owner: Owner | null | undefined): void;
+export declare function createRoot<T>(callback: (dispose: () => void) => T): T;
+
+export declare function onMount(callback: () => void | (() => void)): () => void;
+export declare function onDestroy(cleanup: () => void): () => void;
+export declare function setOwnerContext<T>(key: symbol, value: T): void;
+export declare function getOwnerContext<T>(key: symbol): T | undefined;

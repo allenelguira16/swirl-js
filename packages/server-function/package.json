@@ -1,0 +1,11 @@
+{
+  "name": "@swirl-js/server-function",
+  "version": "0.1.0",
+  "description": "Server function compilation, transport, and serialization for Swirl.",
+  "license": "ISC",
+  "type": "module",
+  "files": [
+    "README.md"
+  ],
+  "exports": {}
+}

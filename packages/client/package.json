@@ -1,0 +1,23 @@
+{
+  "name": "@swirl-js/client",
+  "version": "0.1.0",
+  "description": "Browser mounting and hydration entry points for Swirl.",
+  "type": "module",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "dependencies": {
+    "@swirl-js/reactivity": "workspace:*",
+    "@swirl-js/render": "workspace:*"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

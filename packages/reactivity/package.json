@@ -1,0 +1,19 @@
+{
+  "name": "@swirl-js/reactivity",
+  "version": "0.1.0",
+  "description": "Fine-grained reactive graph and owner lifecycle runtime for Swirl.",
+  "type": "module",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

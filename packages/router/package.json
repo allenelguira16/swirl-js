@@ -1,0 +1,11 @@
+{
+  "name": "@swirl-js/router",
+  "version": "0.1.0",
+  "description": "Client-side routing and navigation for Swirl applications.",
+  "license": "ISC",
+  "type": "module",
+  "files": [
+    "README.md"
+  ],
+  "exports": {}
+}

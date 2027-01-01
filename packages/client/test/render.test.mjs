@@ -1,0 +1,162 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+
+import { $state, onDestroy } from "../../reactivity/src/index.js";
+import { renderToDOM } from "../src/index.js";
+import { Await, Catch, createContext } from "../../../src/index.js";
+import { dynamic, jsx } from "../../../src/jsx-runtime.js";
+
+function setupDOM() {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>");
+  globalThis.document = dom.window.document;
+  return dom;
+}
+
+test("direct JSX rendering updates only its dynamic child and disposes events", () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  const count = $state(0);
+  const app = () => {
+    const props = {
+      onClick: () => { count.value += 1; }
+    };
+    Object.defineProperty(props, "children", {
+      enumerable: true,
+      get() {
+        return ["Count: ", dynamic(() => count.value)];
+      }
+    });
+    return jsx("button", props);
+  };
+
+  const unmount = renderToDOM(app, container);
+  const button = container.querySelector("button");
+  assert.ok(button);
+  assert.equal(button.textContent, "Count: 0");
+
+  button.dispatchEvent(new dom.window.MouseEvent("click"));
+  assert.equal(button.textContent, "Count: 1");
+
+  unmount();
+  assert.equal(container.childNodes.length, 0);
+
+  button.dispatchEvent(new dom.window.MouseEvent("click"));
+  assert.equal(count.value, 1);
+  dom.window.close();
+});
+
+test("dynamic regions dispose child owners when a branch is removed", () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  const visible = $state(true);
+  let destroyed = 0;
+
+  const app = () => jsx("main", {
+    children: [dynamic(() => {
+      if (!visible.value) return null;
+      onDestroy(() => { destroyed += 1; });
+      return jsx("span", { children: "Visible" });
+    })]
+  });
+
+  const unmount = renderToDOM(app, container);
+  assert.equal(container.textContent, "Visible");
+
+  visible.value = false;
+  assert.equal(container.textContent, "");
+  assert.equal(destroyed, 1);
+
+  unmount();
+  assert.equal(destroyed, 1);
+  dom.window.close();
+});
+
+test("Await renders its fallback for a pending state and resumes after resolution", async () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  let finish;
+  const pending = new Promise((resolvePromise) => { finish = resolvePromise; });
+  const value = $state(pending);
+
+  const app = () => {
+    const props = { fallback: "Loading..." };
+    Object.defineProperty(props, "children", {
+      enumerable: true,
+      get() {
+        return jsx("p", {
+          children: [dynamic(() => value.value)]
+        });
+      }
+    });
+    return jsx(Await, props);
+  };
+
+  const unmount = renderToDOM(app, container);
+  assert.equal(container.textContent, "Loading...");
+
+  finish("Ready");
+  await pending;
+  await Promise.resolve();
+  assert.equal(container.textContent, "Ready");
+
+  unmount();
+  dom.window.close();
+});
+
+
+test("context provider remains active for deferred child expressions", () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  const [Provider, useContext] = createContext();
+
+  function Child() {
+    return jsx("p", { children: [dynamic(() => useContext())] });
+  }
+
+  const app = () => {
+    const props = { value: "provider value" };
+    Object.defineProperty(props, "children", {
+      enumerable: true,
+      get() {
+        return [jsx(Child, {})];
+      }
+    });
+    return jsx(Provider, props);
+  };
+
+  const unmount = renderToDOM(app, container);
+  assert.equal(container.textContent, "provider value");
+  unmount();
+  dom.window.close();
+});
+
+test("Catch handles errors thrown by descendant dynamic regions", async () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+
+  function BrokenChild() {
+    return dynamic(() => {
+      throw new Error("render failed");
+    });
+  }
+
+  const app = () => {
+    const props = {
+      fallback: (error) => jsx("strong", { children: error.message })
+    };
+    Object.defineProperty(props, "children", {
+      enumerable: true,
+      get() {
+        return [jsx(BrokenChild, {})];
+      }
+    });
+    return jsx(Catch, props);
+  };
+
+  const unmount = renderToDOM(app, container);
+  await Promise.resolve();
+  assert.equal(container.textContent, "render failed");
+  unmount();
+  dom.window.close();
+});

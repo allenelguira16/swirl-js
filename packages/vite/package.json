@@ -1,0 +1,23 @@
+{
+  "name": "@swirl-js/vite",
+  "version": "0.1.0",
+  "description": "Vite integration for the Swirl JSX compiler.",
+  "license": "ISC",
+  "type": "module",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "dependencies": {
+    "@swirl-js/compiler": "workspace:*"
+  },
+  "peerDependencies": {
+    "vite": "^8.4.1"
+  }
+}

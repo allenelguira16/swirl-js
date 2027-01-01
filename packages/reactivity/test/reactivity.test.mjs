@@ -1,0 +1,197 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  $computed, $effect, $state, $store, batch, createOwner, disposeOwner,
+  bindOwner, flushSync, getOwner, isPending, onDestroy, resolve, runWithOwner
+} from "../src/index.js";
+
+const tick = () => new Promise((resolveTick) => queueMicrotask(resolveTick));
+
+test("state and computed values track dependencies", () => {
+  const count = $state(2);
+  const doubled = $computed(() => count.value * 2);
+  assert.equal(doubled.value, 4);
+  count.value = 3;
+  assert.equal(doubled.value, 6);
+});
+
+test("effects rerun once for a batch of writes", async () => {
+  const left = $state(1);
+  const right = $state(2);
+  const seen = [];
+  $effect(() => seen.push(left.value + right.value));
+
+  batch(() => {
+    left.value = 4;
+    right.value = 5;
+    left.value = 6;
+  });
+
+  await tick();
+  assert.deepEqual(seen, [3, 11]);
+});
+
+test("computed values suppress downstream effects when results are equal", async () => {
+  const count = $state(1);
+  const parity = $computed(() => count.value % 2);
+  const seen = [];
+  $effect(() => seen.push(parity.value));
+  count.value = 3;
+  await tick();
+  assert.deepEqual(seen, [1]);
+});
+
+test("dynamic dependencies detach when a branch changes", async () => {
+  const chooseLeft = $state(true);
+  const left = $state("left");
+  const right = $state("right");
+  const selected = $computed(() => chooseLeft.value ? left.value : right.value);
+  const seen = [];
+  $effect(() => seen.push(selected.value));
+
+  chooseLeft.value = false;
+  await tick();
+  left.value = "ignored";
+  await tick();
+  right.value = "updated";
+  await tick();
+
+  assert.deepEqual(seen, ["left", "right", "updated"]);
+});
+
+test("stores track nested properties independently", async () => {
+  const person = $store({ name: "Ada", profile: { active: false } });
+  const seen = [];
+  $effect(() => seen.push(person.name));
+  person.profile.active = true;
+  await tick();
+  person.name = "Grace";
+  await tick();
+  assert.deepEqual(seen, ["Ada", "Grace"]);
+});
+
+test("array stores observe index and length changes", async () => {
+  const values = $store([1, 2]);
+  const seen = [];
+  $effect(() => seen.push(String(values.length) + ":" + String(values[0])));
+  values.push(3);
+  await tick();
+  values[0] = 8;
+  await tick();
+  assert.deepEqual(seen, ["2:1", "3:1", "3:8"]);
+});
+
+test("Map stores track keyed reads and size", async () => {
+  const values = $store(new Map([["a", 1]]));
+  const keyed = [];
+  const sizes = [];
+  $effect(() => keyed.push(values.get("a")));
+  $effect(() => sizes.push(values.size));
+  values.set("a", 2);
+  values.set("b", 3);
+  await tick();
+  assert.deepEqual(keyed, [1, 2]);
+  assert.deepEqual(sizes, [1, 2]);
+});
+
+test("async state exposes pending and resolve", async () => {
+  let finish;
+  const pendingValue = new Promise((resolvePromise) => { finish = resolvePromise; });
+  const value = $state(pendingValue);
+  assert.equal(isPending(value), true);
+  finish("ready");
+  assert.equal(await resolve(value), "ready");
+  assert.equal(value.value, "ready");
+  assert.equal(isPending(value), false);
+});
+
+test("owner disposal runs nested cleanup exactly once", () => {
+  const parent = createOwner(null);
+  const child = createOwner(parent);
+  let cleanups = 0;
+
+  runWithOwner(child, () => {
+    onDestroy(() => { cleanups += 1; });
+    assert.equal(getOwner(), child);
+  });
+
+  disposeOwner(parent);
+  disposeOwner(parent);
+  assert.equal(cleanups, 1);
+  assert.equal(parent.disposed, true);
+  assert.equal(child.disposed, true);
+});
+
+test("effect cleanup runs before rerun and on disposal", async () => {
+  const owner = createOwner(null);
+  const count = $state(0);
+  const log = [];
+
+  runWithOwner(owner, () => {
+    $effect(() => {
+      log.push("run:" + count.value);
+      return () => log.push("cleanup:" + count.value);
+    });
+  });
+
+  count.value = 1;
+  await tick();
+  disposeOwner(owner);
+
+  assert.deepEqual(log, ["run:0", "cleanup:1", "run:1", "cleanup:1"]);
+});
+
+test("flushSync applies queued effects immediately", () => {
+  const count = $state(0);
+  const seen = [];
+  $effect(() => seen.push(count.value));
+  count.value = 1;
+  flushSync();
+  assert.deepEqual(seen, [0, 1]);
+});
+
+
+test("async computed values expose pending state and resolve", async () => {
+  const source = $state(4);
+  const doubled = $computed(async () => source.value * 2);
+
+  assert.equal(isPending(doubled), true);
+  assert.equal(await resolve(doubled), 8);
+  assert.equal(doubled.value, 8);
+  assert.equal(isPending(doubled), false);
+});
+
+test("effects create owned children inside their captured owner", async () => {
+  const root = createOwner(null);
+  const source = $state(0);
+  const seen = [];
+
+  runWithOwner(root, () => {
+    $effect(() => {
+      source.value;
+      const child = createOwner();
+      onDestroy(() => seen.push(child.disposed));
+    });
+  });
+
+  source.value = 1;
+  await tick();
+  disposeOwner(root);
+  assert.deepEqual(seen, [true, true]);
+});
+
+test("captureOwner and bindOwner preserve the current owner", () => {
+  const owner = createOwner(null);
+  let captured;
+  let callbackOwner;
+
+  runWithOwner(owner, () => {
+    captured = getOwner();
+    const bound = bindOwner(() => { callbackOwner = getOwner(); });
+    bound();
+  });
+
+  assert.equal(captured, owner);
+  assert.equal(callbackOwner, owner);
+});

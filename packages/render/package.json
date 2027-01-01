@@ -1,0 +1,19 @@
+{
+  "name": "@swirl-js/render",
+  "version": "0.1.0",
+  "description": "Direct template, binding, and structural-region rendering primitives for Swirl.",
+  "type": "module",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "dependencies": {
+    "@swirl-js/reactivity": "workspace:*"
+  }
+}

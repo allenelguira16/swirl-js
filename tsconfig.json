@@ -1,0 +1,26 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@swirl-js/reactivity": [
+        "packages/reactivity/src/index.d.ts"
+      ],
+      "@swirl-js/render": [
+        "packages/render/src/index.d.ts"
+      ],
+      "@swirl-js/client": [
+        "packages/client/src/index.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "src/**/*.d.ts",
+    "packages/*/src/**/*.d.ts"
+  ]
+}
