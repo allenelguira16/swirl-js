@@ -87,7 +87,10 @@ function mountChild(parent, value, before) {
         // Retain the previous branch until the replacement mounts successfully.
         disposeCurrent();
         disposeCurrent = disposeNext;
-        return disposeCurrent;
+        // The effect callback must not return a disposer: effects interpret
+        // returned functions as cleanup to run before the next evaluation.
+        // The region owner already owns the branch lifetime explicitly.
+        return undefined;
       } catch (error) {
         const pendingBoundary = runWithOwner(
           branchOwner,
