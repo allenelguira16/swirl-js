@@ -391,3 +391,16 @@ test("hydration reports structural mismatches without replacing existing nodes",
   assert.equal(container.firstChild, existing);
   dom.window.close();
 });
+
+test("hydrates static template factories without replacing the claimed nodes", () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  container.innerHTML = "<h1>Static</h1><p>Markup</p>";
+  const original = container.firstChild;
+  const createTemplate = template("<h1>Static</h1><p>Markup</p>");
+  const unmount = hydrateToDOM(() => createTemplate(), container);
+  assert.equal(container.firstChild, original);
+  unmount();
+  assert.equal(container.childNodes.length, 0);
+  dom.window.close();
+});

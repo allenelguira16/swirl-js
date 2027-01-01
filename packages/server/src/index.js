@@ -7,7 +7,8 @@ import {
   getVNodeInfo,
   isDynamic,
   isTemplateNode,
-  isVNode
+  isVNode,
+  withVNodeMode
 } from "@swirl-js/render";
 
 class RetryRender {
@@ -98,7 +99,7 @@ async function resolveRaw(input, owner) {
     try {
       if (isDynamic(value)) {
         currentOwner = value.owner ?? currentOwner;
-        value = evaluateDynamic(value);
+        value = withVNodeMode(() => evaluateDynamic(value));
         continue;
       }
       if (value !== null && (typeof value === "object" || typeof value === "function") &&
@@ -114,7 +115,7 @@ async function resolveRaw(input, owner) {
 }
 async function readProp(props, key, owner) {
   try {
-    return await resolveRaw(props[key], owner);
+    return await withVNodeMode(() => resolveRaw(props[key], owner));
   } catch (error) {
     routeError(error, owner);
   }
@@ -190,7 +191,7 @@ export async function renderToString(component, props = {}) {
   if (component === undefined) throw new TypeError("renderToString() expects a component or child value.");
   const owner = createOwner(null, { server: true });
   try {
-    const value = runWithOwner(owner, () => typeof component === "function" ? component(props) : component);
+    const value = runWithOwner(owner, () => withVNodeMode(() => typeof component === "function" ? component(props) : component));
     const state = { owner };
     while (true) {
       try {

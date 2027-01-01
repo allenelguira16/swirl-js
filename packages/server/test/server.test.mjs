@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { renderToString } from "../src/index.js";
+import { JSDOM } from "jsdom";
 import { jsx } from "../../../src/jsx-runtime.js";
 import { dynamic, template } from "@swirl-js/render";
 import { $state, onMount } from "@swirl-js/reactivity";
@@ -73,4 +74,21 @@ test("wraps dynamic output with hydration markers", async () => {
     children: [dynamic(() => value.value)]
   }));
   assert.equal(html, "<p><!--swirl:s-->initial<!--swirl:e--></p>");
+});
+
+test("server rendering remains in VNode mode when a document exists", async () => {
+  const previous = globalThis.document;
+  const dom = new JSDOM("<!doctype html><html><body></body></html>");
+  globalThis.document = dom.window.document;
+  try {
+    const createTemplate = template("<strong>static</strong>");
+    const html = await renderToString(() => jsx("main", {
+      children: [createTemplate(), dynamic(() => "dynamic")]
+    }));
+    assert.equal(html, "<main><strong>static</strong><!--swirl:s-->dynamic<!--swirl:e--></main>");
+  } finally {
+    dom.window.close();
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  }
 });

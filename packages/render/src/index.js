@@ -11,6 +11,20 @@ import {
 const DYNAMIC = Symbol("swirl.dynamic");
 const VNODE = Symbol("swirl.vnode");
 const TEMPLATE_NODE = Symbol("swirl.template-node");
+let vnodeModeDepth = 0;
+
+export function isVNodeMode() {
+  return vnodeModeDepth > 0;
+}
+
+export function withVNodeMode(callback) {
+  vnodeModeDepth += 1;
+  try {
+    return callback();
+  } finally {
+    vnodeModeDepth -= 1;
+  }
+}
 export const PENDING_BOUNDARY = Symbol("swirl.pending-boundary");
 export const ERROR_BOUNDARY = Symbol("swirl.error-boundary");
 
