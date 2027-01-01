@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 
-import { $state, onDestroy } from "../../reactivity/src/index.js";
+import { $computed, $state, onDestroy } from "../../reactivity/src/index.js";
 import { renderToDOM } from "../src/index.js";
 import { Await, Catch, createContext, lazy } from "../../../src/index.js";
 import { dynamic, jsx } from "../../../src/jsx-runtime.js";
