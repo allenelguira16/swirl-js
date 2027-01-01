@@ -498,7 +498,7 @@ function isStoreRef(value) {
 }
 
 function wrapStore(value) {
-  if (!isReactiveContainer(value)) return value;
+  if (isStoreRef(value) || !isReactiveContainer(value)) return value;
   const raw = toRaw(value);
   const existing = RAW_TO_PROXY.get(raw);
   if (existing) return existing;

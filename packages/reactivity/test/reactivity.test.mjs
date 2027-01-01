@@ -232,4 +232,8 @@ test("object stores unwrap writable refs and write through to their source", () 
 
   const list = $store([count]);
   assert.equal(list[0], count);
+
+  const map = $store(new Map([["count", count]]));
+  assert.equal(map.get("count"), count);
+  assert.equal([...map.values()][0], count);
 });
