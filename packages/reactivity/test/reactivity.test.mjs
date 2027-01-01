@@ -237,3 +237,71 @@ test("object stores unwrap writable refs and write through to their source", () 
   assert.equal(map.get("count"), count);
   assert.equal([...map.values()][0], count);
 });
+
+
+test("$state function getters are abortable reactive resources", async () => {
+  const source = $state(2);
+  const signals = [];
+  const resource = $state((signal) => {
+    signals.push(signal);
+    return Promise.resolve(source.value * 3);
+  });
+
+  assert.equal(isPending(resource), true);
+  assert.equal(await resolve(resource), 6);
+  assert.equal(resource.value, 6);
+
+  source.value = 4;
+  assert.equal(isPending(resource), true);
+  assert.equal(signals[0].aborted, true);
+  assert.equal(await resolve(resource), 12);
+  assert.equal(resource.value, 12);
+  assert.equal(signals[1].aborted, false);
+});
+
+test("$computed accepts AbortSignal and generator getters", async () => {
+  const computed = $computed(function* (signal) {
+    assert.equal(signal.aborted, false);
+    const first = yield Promise.resolve("Swirl");
+    return first + " JS";
+  });
+
+  assert.equal(await resolve(computed), "Swirl JS");
+  assert.equal(computed.value, "Swirl JS");
+});
+
+test("writing to a resource state cancels stale async work", async () => {
+  let finish;
+  const resource = $state((signal) => new Promise((resolvePromise) => {
+    finish = resolvePromise;
+    signal.addEventListener("abort", () => resolvePromise("stale"), { once: true });
+  }));
+
+  assert.equal(isPending(resource), true);
+  resource.value = "manual";
+  assert.equal(resource.value, "manual");
+  assert.equal(isPending(resource), false);
+  finish("late");
+  await tick();
+  assert.equal(resource.value, "manual");
+});
+
+test("$store accepts async object resource getters", async () => {
+  const store = $store((signal) => Promise.resolve({ count: signal.aborted ? 0 : 3 }));
+  assert.equal(isPending(store), true);
+  assert.deepEqual(await resolve(store), { count: 3 });
+  assert.equal(store.count, 3);
+  store.count = 4;
+  assert.equal(store.count, 4);
+});
+
+
+test("pending reads resume when a promise resolves to undefined", async () => {
+  const state = $state(Promise.resolve(undefined));
+  const computed = $computed(() => state.value);
+
+  assert.equal(isPending(computed), true);
+  assert.equal(await resolve(computed), undefined);
+  assert.equal(computed.value, undefined);
+  assert.equal(isPending(computed), false);
+});

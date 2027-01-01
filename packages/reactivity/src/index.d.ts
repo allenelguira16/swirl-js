@@ -61,20 +61,23 @@ export interface Owner {
   disposed: boolean;
 }
 
-export declare function $state<T = undefined>(
-  initialValue?: T | (() => T)
-): State<T>;
+export type ResourceGetter<T> =
+  (signal: AbortSignal) => T | PromiseLike<T> | Generator<unknown, T, unknown>;
 
-export declare function $state<T>(
-  initialValue: PromiseLike<T> | (() => PromiseLike<T>)
-): State<T | undefined>;
+export declare function $state<T>(initializer: ResourceGetter<T>): State<T>;
+export declare function $state<T>(initialValue: PromiseLike<T>): State<T | undefined>;
+export declare function $state<T>(initialValue: T): State<T>;
+export declare function $state<T = undefined>(): State<T | undefined>;
 
 export declare function $store<T extends object>(
-  initialValue: T | (() => T)
+  initializer: ResourceGetter<T>
+): Store<T>;
+export declare function $store<T extends object>(
+  initialValue: T
 ): Store<T>;
 
 export declare function $computed<T>(
-  compute: () => T | PromiseLike<T>,
+  compute: ResourceGetter<T>,
   options?: ComputedOptions<T>
 ): Computed<T>;
 

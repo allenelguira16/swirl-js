@@ -1,5 +1,6 @@
 const STATE_META = new WeakMap();
 const COMPUTED_META = new WeakMap();
+const STORE_RESOURCE_REFS = new WeakMap();
 const PROXY_TO_RAW = new WeakMap();
 const RAW_TO_PROXY = new WeakMap();
 const targetSources = new WeakMap();
@@ -52,31 +53,139 @@ function queueEffect(observer) {
   }
 }
 
+function runWithObserver(computation, callback) {
+  const previousObserver = activeObserver;
+  const previousOwner = activeOwner;
+  activeObserver = computation;
+  activeOwner = computation.owner ?? null;
+  try {
+    return callback();
+  } finally {
+    activeObserver = previousObserver;
+    activeOwner = previousOwner;
+  }
+}
+
+function isGenerator(value) {
+  return value !== null &&
+    typeof value === "object" &&
+    typeof value.next === "function" &&
+    typeof value.return === "function";
+}
+
+function createAbortError() {
+  const error = new Error("The resource operation was aborted.");
+  error.name = "AbortError";
+  return error;
+}
+
+function continueGenerator(computation, generator, first, signal) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    let finished = false;
+
+    const finish = (callback, value) => {
+      if (finished) return;
+      finished = true;
+      signal.removeEventListener("abort", abort);
+      callback(value);
+    };
+
+    const abort = () => {
+      if (finished) return;
+      try {
+        const closing = runWithObserver(computation, () => generator.return(undefined));
+        Promise.resolve(closing?.value).catch(() => {});
+      } catch {
+        // Cancellation must not replace the newer resource generation.
+      }
+      finish(rejectPromise, createAbortError());
+    };
+
+    const advance = (step) => {
+      if (finished) return;
+      if (signal.aborted) {
+        abort();
+        return;
+      }
+      if (step.done) {
+        finish(resolvePromise, step.value);
+        return;
+      }
+
+      Promise.resolve(step.value).then(
+        (value) => {
+          if (signal.aborted) return abort();
+          try {
+            advance(runWithObserver(computation, () => generator.next(value)));
+          } catch (error) {
+            finish(rejectPromise, error);
+          }
+        },
+        (error) => {
+          if (signal.aborted) return abort();
+          try {
+            advance(runWithObserver(computation, () => generator.throw(error)));
+          } catch (cause) {
+            finish(rejectPromise, cause);
+          }
+        }
+      );
+    };
+
+    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) abort();
+    else advance(first);
+  });
+}
+
+function computedValueChanged(computation, previous, next) {
+  if (computation.equals === false) return true;
+  if (typeof computation.equals === "function") {
+    return !computation.equals(previous, next);
+  }
+  return !Object.is(previous, next);
+}
+
 function evaluateComputed(computed) {
   detachSources(computed);
+  computed.controller?.abort();
+
+  const controller = new AbortController();
+  computed.controller = controller;
+  const generation = ++computed.generation;
   const previousObserver = activeObserver;
+  const previousOwner = activeOwner;
   computed.running = true;
   activeObserver = computed;
-  const generation = ++computed.generation;
+  activeOwner = computed.owner ?? null;
 
   try {
-    const next = computed.compute();
+    let next = computed.compute(controller.signal);
+    if (isGenerator(next)) {
+      const first = next.next();
+      next = first.done
+        ? first.value
+        : continueGenerator(computed, next, first, controller.signal);
+    }
+
     computed.error = undefined;
     if (thenable(next)) {
       computed.pending = true;
-      computed.promise = Promise.resolve(next).then(
+      const promise = Promise.resolve(next);
+      computed.promise = promise.then(
         (value) => {
-          if (!computed.active || computed.generation !== generation) return value;
+          if (!computed.active || computed.generation !== generation || controller.signal.aborted) return value;
           computed.value = value;
           computed.error = undefined;
           computed.pending = false;
           computed.promise = undefined;
+          // A suspended render must retry even when the resolved value compares equal.
           notify(computed.source);
           notify(computed.pendingSource);
           return value;
         },
         (error) => {
-          if (!computed.active || computed.generation !== generation) throw error;
+          if (!computed.active || computed.generation !== generation || controller.signal.aborted) return undefined;
           computed.error = error;
           computed.pending = false;
           computed.promise = undefined;
@@ -88,6 +197,7 @@ function evaluateComputed(computed) {
       computed.promise.catch(() => {});
     } else {
       computed.value = next;
+      computed.error = undefined;
       computed.pending = false;
       computed.promise = undefined;
     }
@@ -103,6 +213,7 @@ function evaluateComputed(computed) {
     }
   } finally {
     activeObserver = previousObserver;
+    activeOwner = previousOwner;
     computed.running = false;
     computed.dirty = false;
     computed.initialized = true;
@@ -113,22 +224,19 @@ function notify(source) {
   for (const observer of [...source.observers]) {
     if (!observer.active) continue;
 
-    if (observer.kind === "computed") {
+    if (observer.kind === "computed" || observer.kind === "resource") {
       if (observer.dirty || observer.running) continue;
       const previousValue = observer.value;
       const previousError = observer.error;
+      const previousPromise = observer.promise;
       const wasPending = observer.pending;
       observer.dirty = true;
       evaluateComputed(observer);
 
-      const valueChanged = observer.equals === false
-        ? true
-        : typeof observer.equals === "function"
-          ? !observer.equals(previousValue, observer.value)
-          : !Object.is(previousValue, observer.value);
-
+      const valueChanged = computedValueChanged(observer, previousValue, observer.value);
       if (
         wasPending !== observer.pending ||
+        previousPromise !== observer.promise ||
         valueChanged ||
         previousError !== observer.error
       ) {
@@ -269,11 +377,13 @@ export function $renderEffect(compute) {
   return createEffect(compute, true);
 }
 
-export function $computed(compute, options = {}) {
-  if (typeof compute !== "function") throw new TypeError("A computed value requires a getter.");
+function createReactiveResource(compute, options = {}, writable = false) {
+  if (typeof compute !== "function") {
+    throw new TypeError("A reactive resource requires a getter function.");
+  }
 
   const observer = {
-    kind: "computed",
+    kind: writable ? "resource" : "computed",
     compute,
     sources: new Set(),
     source: createSource(),
@@ -282,6 +392,7 @@ export function $computed(compute, options = {}) {
     error: undefined,
     pending: false,
     promise: undefined,
+    controller: undefined,
     generation: 0,
     dirty: true,
     initialized: false,
@@ -295,6 +406,8 @@ export function $computed(compute, options = {}) {
     if (!observer.active) return;
     observer.active = false;
     observer.generation += 1;
+    observer.controller?.abort();
+    observer.controller = undefined;
     detachSources(observer);
     observer.source.observers.clear();
     observer.pendingSource.observers.clear();
@@ -303,18 +416,40 @@ export function $computed(compute, options = {}) {
   if (observer.owner) observer.owner.cleanups.add(dispose);
 
   const result = {};
+  const valueDescriptor = {
+    enumerable: true,
+    configurable: false,
+    get() {
+      track(observer.source);
+      if (observer.dirty) evaluateComputed(observer);
+      if (observer.pending && observer.promise) throw new PendingReadError(observer.promise);
+      if (observer.error !== undefined) throw observer.error;
+      return observer.value;
+    }
+  };
+
+  if (writable) {
+    valueDescriptor.set = (nextValue) => {
+      observer.generation += 1;
+      observer.controller?.abort();
+      observer.controller = undefined;
+      const wasPending = observer.pending;
+      const hadError = observer.error !== undefined;
+      const changed = !observer.initialized ||
+        computedValueChanged(observer, observer.value, nextValue);
+      observer.value = nextValue;
+      observer.error = undefined;
+      observer.pending = false;
+      observer.promise = undefined;
+      observer.dirty = false;
+      observer.initialized = true;
+      if (changed || wasPending || hadError) notify(observer.source);
+      notify(observer.pendingSource);
+    };
+  }
+
   Object.defineProperties(result, {
-    value: {
-      enumerable: true,
-      configurable: false,
-      get() {
-        track(observer.source);
-        if (observer.dirty) evaluateComputed(observer);
-        if (observer.pending && observer.promise) throw new PendingReadError(observer.promise);
-        if (observer.error !== undefined) throw observer.error;
-        return observer.value;
-      }
-    },
+    value: valueDescriptor,
     pending: {
       enumerable: false,
       get() {
@@ -325,8 +460,24 @@ export function $computed(compute, options = {}) {
     }
   });
 
-  COMPUTED_META.set(result, observer);
+  const metadata = {
+    get pending() { return observer.pending; },
+    get promise() { return observer.promise; },
+    read() {
+      if (observer.error !== undefined) throw observer.error;
+      return observer.value;
+    }
+  };
+  if (writable) STATE_META.set(result, metadata);
+  else COMPUTED_META.set(result, observer);
+
+  // Keep resource initialization eager, matching Vynn's creation semantics.
+  evaluateComputed(observer);
   return result;
+}
+
+export function $computed(compute, options = {}) {
+  return createReactiveResource(compute, options, false);
 }
 
 function thenable(value) {
@@ -382,7 +533,9 @@ function createStateSource(initialValue) {
         pending = false;
         error = undefined;
         promise = undefined;
-        if (changed) notify(valueSource);
+        // Promise settlement must wake suspended readers even when the
+        // resolved value is equal to the previous value (including undefined).
+        notify(valueSource);
         notify(pendingSource);
         return value;
       },
@@ -436,37 +589,63 @@ function createStateSource(initialValue) {
   return state;
 }
 
-/** Creates a writable ref. Function arguments are one-time initializers. */
+/** Creates a writable ref or an abortable reactive resource. */
 export function $state(initialValue) {
-  const value = typeof initialValue === "function" ? initialValue() : initialValue;
-  return createStateSource(value);
+  if (typeof initialValue === "function") {
+    return createReactiveResource(initialValue, {}, true);
+  }
+  return createStateSource(initialValue);
 }
 
 export function isPending(value) {
-  const state = value && STATE_META.get(value);
+  const resource = value && STORE_RESOURCE_REFS.get(value);
+  const ref = resource || value;
+  const state = ref && STATE_META.get(ref);
   if (state) {
-    void value.pending;
+    void ref.pending;
     return state.pending;
   }
-  const computed = value && COMPUTED_META.get(value);
+  const computed = ref && COMPUTED_META.get(ref);
   if (computed) {
-    void value.pending;
+    void ref.pending;
     return computed.pending;
   }
   return false;
 }
 
 export async function resolve(value) {
+  const resource = value && STORE_RESOURCE_REFS.get(value);
+  if (resource) return resolve(resource);
+
   const state = value && STATE_META.get(value);
-  if (state?.promise) return await state.promise;
-  if (state) return state.read();
+  if (state) {
+    while (true) {
+      const current = state.promise;
+      if (!current) return state.read();
+      try { await current; } catch (error) {
+        if (state.promise === current) throw error;
+      }
+      if (state.promise === current) return state.read();
+    }
+  }
 
   const computed = value && COMPUTED_META.get(value);
   if (computed) {
-    if (computed.dirty) evaluateComputed(computed);
-    if (computed.promise) await computed.promise;
-    if (computed.error !== undefined) throw computed.error;
-    return computed.value;
+    while (true) {
+      if (computed.dirty) evaluateComputed(computed);
+      const current = computed.promise;
+      if (!current) {
+        if (computed.error !== undefined) throw computed.error;
+        return computed.value;
+      }
+      try { await current; } catch (error) {
+        if (computed.promise === current) throw error;
+      }
+      if (computed.promise === current) {
+        if (computed.error !== undefined) throw computed.error;
+        return computed.value;
+      }
+    }
   }
 
   if (thenable(value)) return await value;
@@ -686,13 +865,48 @@ function getSetValue(target, key, receiver) {
   return typeof value === "function" ? value.bind(target) : value;
 }
 
+function createResourceStore(resource) {
+  const readStore = () => wrapStore(resource.value);
+  const proxy = new Proxy(Object.create(null), {
+    get(_target, key) {
+      const store = readStore();
+      return Reflect.get(store, key, store);
+    },
+    set(_target, key, value) {
+      const store = readStore();
+      return Reflect.set(store, key, value, store);
+    },
+    deleteProperty(_target, key) {
+      const store = readStore();
+      return Reflect.deleteProperty(store, key);
+    },
+    has(_target, key) {
+      return key in readStore();
+    },
+    ownKeys() {
+      return Reflect.ownKeys(readStore());
+    },
+    getOwnPropertyDescriptor(_target, key) {
+      const descriptor = Reflect.getOwnPropertyDescriptor(readStore(), key);
+      return descriptor ? { ...descriptor, configurable: true } : undefined;
+    },
+    getPrototypeOf() {
+      return Reflect.getPrototypeOf(readStore());
+    }
+  });
+  STORE_RESOURCE_REFS.set(proxy, resource);
+  return proxy;
+}
+
 /** Returns a deeply reactive proxy for plain objects, arrays, Maps, and Sets. */
 export function $store(initialValue) {
-  const value = typeof initialValue === "function" ? initialValue() : initialValue;
-  if (!isReactiveContainer(value)) {
-    throw new TypeError("$store() expects a plain object, array, Map, or Set.");
+  if (typeof initialValue === "function") {
+    return createResourceStore($state(initialValue));
   }
-  return wrapStore(value);
+  if (!isReactiveContainer(initialValue)) {
+    throw new TypeError("$store() expects an object or an initializer function.");
+  }
+  return wrapStore(initialValue);
 }
 
 export function batch(callback) {
