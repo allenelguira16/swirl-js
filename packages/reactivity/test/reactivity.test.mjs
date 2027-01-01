@@ -213,3 +213,23 @@ test("computed equality option can suppress or force downstream updates", async 
   assert.deepEqual(equalSeen, [1]);
   assert.deepEqual(forcedSeen, [1, 1]);
 });
+
+
+test("object stores unwrap writable refs and write through to their source", () => {
+  const count = $state(1);
+  const store = $store({ count });
+
+  assert.equal(store.count, 1);
+  store.count = 2;
+  assert.equal(count.value, 2);
+  assert.equal(store.count, 2);
+
+  const readOnly = $computed(() => count.value * 2);
+  const readOnlyStore = $store({ value: readOnly });
+  assert.equal(readOnlyStore.value, 4);
+  readOnlyStore.value = 99;
+  assert.equal(readOnlyStore.value, 4);
+
+  const list = $store([count]);
+  assert.equal(list[0], count);
+});

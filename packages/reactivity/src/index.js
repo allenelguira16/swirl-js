@@ -491,6 +491,12 @@ function isArrayIndex(key) {
   return Number.isInteger(index) && index >= 0 && String(index) === key;
 }
 
+function isStoreRef(value) {
+  return value !== null &&
+    (typeof value === "object" || typeof value === "function") &&
+    (STATE_META.has(value) || COMPUTED_META.has(value));
+}
+
 function wrapStore(value) {
   if (!isReactiveContainer(value)) return value;
   const raw = toRaw(value);
@@ -502,7 +508,11 @@ function wrapStore(value) {
       if (target instanceof Map) return getMapValue(target, key, receiver);
       if (target instanceof Set) return getSetValue(target, key, receiver);
       track(getPropertySource(target, key));
-      return wrapStore(Reflect.get(target, key, receiver));
+      const value = Reflect.get(target, key, receiver);
+      if (!Array.isArray(target) && isStoreRef(value)) {
+        return wrapStore(value.value);
+      }
+      return wrapStore(value);
     },
 
     set(target, key, nextValue) {
@@ -510,6 +520,11 @@ function wrapStore(value) {
       const hadKey = Object.prototype.hasOwnProperty.call(target, key);
       const previousValue = Reflect.get(target, key, target);
       const previousLength = Array.isArray(target) ? target.length : 0;
+
+      if (!Array.isArray(target) && isStoreRef(previousValue) && !isStoreRef(rawValue)) {
+        if (STATE_META.has(previousValue)) previousValue.value = rawValue;
+        return true;
+      }
 
       if (hadKey && Object.is(previousValue, rawValue)) return true;
       const success = Reflect.set(target, key, rawValue, target);
