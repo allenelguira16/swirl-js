@@ -1,4 +1,4 @@
-import { bindProps, createVNode, Fragment, insert, isVNodeMode, template } from "@swirl-js/render";
+import { bindProps, createVNode, dynamic, Fragment, insert, isVNodeMode, template } from "@swirl-js/render";
 
 function createElement(name, namespace) {
   if (namespace === "svg") {
