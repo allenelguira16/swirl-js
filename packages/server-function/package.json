@@ -1,0 +1,30 @@
+{
+  "name": "@swirl-js/server-function",
+  "version": "0.1.0",
+  "description": "Fetch-based RPC transport for Swirl server functions.",
+  "license": "ISC",
+  "type": "module",
+  "files": [
+    "dist",
+    "src/**/*.d.ts",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./client": {
+      "types": "./src/client.d.ts",
+      "import": "./dist/client.js"
+    },
+    "./server": {
+      "types": "./src/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./protocol": {
+      "types": "./src/protocol.d.ts",
+      "import": "./dist/protocol.js"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@swirl-js/router",
+  "version": "0.1.0",
+  "description": "Nested routing and navigation for Swirl.",
+  "license": "ISC",
+  "type": "module",
+  "files": [
+    "dist",
+    "src/**/*.d.ts",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "swirl-js": "workspace:*",
+    "@swirl-js/reactivity": "workspace:*",
+    "@swirl-js/render": "workspace:*"
+  }
+}

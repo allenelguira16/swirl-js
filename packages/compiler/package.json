@@ -1,0 +1,23 @@
+{
+  "name": "@swirl-js/compiler",
+  "version": "0.1.0",
+  "description": "Oxc-powered compiler for Swirl JSX and TypeScript modules.",
+  "type": "module",
+  "files": [
+    "dist",
+    "src/**/*.d.ts",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "oxc-parser": "^0.161.0"
+  }
+}
