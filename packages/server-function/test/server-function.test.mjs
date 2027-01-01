@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createServerFunction, invokeServerFunction } from "../src/client.js";
-import { decodeServerFunctionValue, encodeServerFunctionValue, ServerFunctionError } from "../src/protocol.js";
-import { createServerFunctionHandler, createServerFunctionRegistry } from "../src/server.js";
+import { createServerFunction, invokeServerFunction } from "@swirl-js/server-function/client";
+import { decodeServerFunctionValue, encodeServerFunctionValue, ServerFunctionError } from "@swirl-js/server-function/protocol";
+import { createServerFunctionHandler, createServerFunctionRegistry } from "@swirl-js/server-function/server";
 
 test("round-trips structured data without losing special values", () => {
   const input = { date: new Date("2026-12-31T23:59:59.000Z"), big: 9007199254740993n,

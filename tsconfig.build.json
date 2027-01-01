@@ -1,0 +1,30 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "noImplicitAny": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "allowImportingTsExtensions": false,
+    "declaration": false,
+    "rootDir": ".",
+    "outDir": ".build",
+    "paths": {
+      "@swirl-js/reactivity": ["./packages/reactivity/src/index.ts"],
+      "@swirl-js/render": ["./packages/render/src/index.ts"],
+      "@swirl-js/client": ["./packages/client/src/index.ts"],
+      "@swirl-js/compiler": ["./packages/compiler/src/index.ts"],
+      "@swirl-js/vite": ["./packages/vite/src/index.ts"],
+      "@swirl-js/server": ["./packages/server/src/index.ts"],
+      "@swirl-js/router": ["./packages/router/src/index.ts"],
+      "@swirl-js/server-function": ["./packages/server-function/src/index.ts"],
+      "@swirl-js/server-function/client": ["./packages/server-function/src/client.ts"],
+      "@swirl-js/server-function/server": ["./packages/server-function/src/server.ts"],
+      "@swirl-js/server-function/protocol": ["./packages/server-function/src/protocol.ts"],
+      "swirl-js": ["./src/index.ts"],
+      "swirl-js/jsx-runtime": ["./src/jsx-runtime.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "packages/*/src/**/*.ts"],
+  "exclude": ["node_modules", "dist", ".build", "packages/*/dist"]
+}

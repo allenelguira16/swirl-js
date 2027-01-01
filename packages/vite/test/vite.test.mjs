@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { swirl } from "../src/index.js";
+import { swirl } from "@swirl-js/vite";
 
 test("Vite transforms JSX modules for SSR without switching to the browser renderer", () => {
   const plugin = swirl();

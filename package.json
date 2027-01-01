@@ -5,27 +5,28 @@
   "license": "ISC",
   "type": "module",
   "files": [
-    "src",
+    "dist",
+    "src/**/*.d.ts",
     "README.md",
     "LICENSE"
   ],
-  "main": "./src/index.js",
+  "main": "./dist/src/index.js",
   "types": "./src/index.d.ts",
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
-      "import": "./src/index.js"
+      "import": "./dist/src/index.js"
     },
     "./jsx-runtime": {
       "types": "./src/jsx-runtime.d.ts",
-      "import": "./src/jsx-runtime.js"
+      "import": "./dist/src/jsx-runtime.js"
     }
   },
   "scripts": {
-    "build": "node scripts/check-workspace.mjs",
+    "build": "node scripts/build.mjs",
     "check": "node scripts/check-workspace.mjs",
-    "typecheck": "tsc --noEmit",
-    "test": "",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test packages/*/test/*.test.mjs",
     "lint": "oxlint",
     "format": "oxfmt"
   },

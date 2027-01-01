@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { renderToString } from "../src/index.js";
+import { renderToString } from "@swirl-js/server";
 import { JSDOM } from "jsdom";
-import { jsx } from "../../../src/jsx-runtime.js";
+import { jsx } from "swirl-js/jsx-runtime";
 import { dynamic, template } from "@swirl-js/render";
 import { $state, onMount } from "@swirl-js/reactivity";
 

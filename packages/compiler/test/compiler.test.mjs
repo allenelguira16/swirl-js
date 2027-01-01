@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { compile } from "../src/index.js";
+import { compile } from "@swirl-js/compiler";
 
 test("leaves modules without JSX unchanged", () => {
   const source = "export const answer: number = 42;";

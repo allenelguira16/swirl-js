@@ -43,6 +43,7 @@ for (const entry of packageDirectories) {
 
 const files = [
   ...await collectJavaScript("packages"),
+  ...await collectJavaScript("dist"),
   ...await collectJavaScript("src"),
   ...await collectJavaScript("scripts")
 ];

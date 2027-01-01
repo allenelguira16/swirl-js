@@ -4,14 +4,14 @@
   "description": "Oxc-powered compiler for Swirl JSX and TypeScript modules.",
   "type": "module",
   "files": [
-    "src",
-    "test",
+    "dist",
+    "src/**/*.d.ts",
     "README.md"
   ],
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
-      "import": "./src/index.js"
+      "import": "./dist/index.js"
     }
   },
   "scripts": {

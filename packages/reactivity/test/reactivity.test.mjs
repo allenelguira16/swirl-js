@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {
   $computed, $effect, $state, $store, batch, createOwner, disposeOwner,
   bindOwner, flushSync, getOwner, isPending, onDestroy, resolve, runWithOwner
-} from "../src/index.js";
+} from "@swirl-js/reactivity";
 
 const tick = () => new Promise((resolveTick) => queueMicrotask(resolveTick));
 

@@ -5,25 +5,26 @@
   "license": "ISC",
   "type": "module",
   "files": [
-    "src",
+    "dist",
+    "src/**/*.d.ts",
     "README.md"
   ],
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
-      "import": "./src/index.js"
+      "import": "./dist/index.js"
     },
     "./client": {
       "types": "./src/client.d.ts",
-      "import": "./src/client.js"
+      "import": "./dist/client.js"
     },
     "./server": {
       "types": "./src/server.d.ts",
-      "import": "./src/server.js"
+      "import": "./dist/server.js"
     },
     "./protocol": {
       "types": "./src/protocol.d.ts",
-      "import": "./src/protocol.js"
+      "import": "./dist/protocol.js"
     }
   }
 }

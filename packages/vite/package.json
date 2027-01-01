@@ -5,13 +5,14 @@
   "license": "ISC",
   "type": "module",
   "files": [
-    "src",
+    "dist",
+    "src/**/*.d.ts",
     "README.md"
   ],
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
-      "import": "./src/index.js"
+      "import": "./dist/index.js"
     }
   },
   "dependencies": {

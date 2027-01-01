@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 
-import { $state, onDestroy } from "../../reactivity/src/index.js";
-import { hydrateToDOM, renderToDOM } from "../src/index.js";
-import { Await, Catch, createContext, lazy } from "../../../src/index.js";
-import { dynamic, jsx, template } from "../../../src/jsx-runtime.js";
+import { $state, onDestroy } from "@swirl-js/reactivity";
+import { hydrateToDOM, renderToDOM } from "@swirl-js/client";
+import { Await, Catch, createContext, lazy } from "swirl-js";
+import { dynamic, jsx, template } from "swirl-js/jsx-runtime";
 
 function setupDOM() {
   const dom = new JSDOM("<!doctype html><html><body></body></html>");
