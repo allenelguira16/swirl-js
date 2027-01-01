@@ -242,7 +242,7 @@ export function hydrateToDOM(component, container) {
     };
   } catch (error) {
     disposeOwner(owner);
-    removeBetween(rootStart, rootEnd);
+    // A failed claim must leave the server DOM intact for diagnostics or retry.
     rootStart.parentNode?.removeChild(rootStart);
     rootEnd.parentNode?.removeChild(rootEnd);
     throw error;
