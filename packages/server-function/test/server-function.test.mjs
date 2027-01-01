@@ -77,3 +77,8 @@ test("safely round-trips an own __proto__ key", () => {
   assert.equal(Object.hasOwn(decoded, "__proto__"), true);
   assert.equal(decoded.__proto__, "ordinary data");
 });
+
+test("rejects untagged compound JSON input", () => {
+  assert.throws(() => decodeServerFunctionValue({ arbitrary: "object" }), /Invalid server-function value encoding/);
+  assert.throws(() => decodeServerFunctionValue(["not-a-tag"]), /Invalid server-function value encoding/);
+});

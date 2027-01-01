@@ -63,7 +63,13 @@ export function createServerFunctionHandler(registry, options = {}) {
   const maxBodyBytes = options.maxBodyBytes ?? 1024 * 1024;
 
   return async function handle(request) {
-    if (!(request instanceof Request)) throw new TypeError("Expected a Fetch Request.");
+    if (
+      !request ||
+      typeof request.url !== "string" ||
+      typeof request.method !== "string" ||
+      typeof request.text !== "function" ||
+      typeof request.headers?.get !== "function"
+    ) throw new TypeError("Expected a Fetch-compatible Request.");
     if (request.method !== "POST") {
       const error = new ServerFunctionError("Method not allowed.", { status: 405, code: "SERVER_FUNCTION_METHOD_NOT_ALLOWED" });
       return json({ version: SERVER_FUNCTION_PROTOCOL_VERSION, ok: false, error: failure(error, options) }, 405, { allow: "POST" });

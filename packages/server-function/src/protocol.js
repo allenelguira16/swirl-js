@@ -55,8 +55,10 @@ export function encodeServerFunctionValue(value, seen = new WeakSet()) {
 }
 
 export function decodeServerFunctionValue(value) {
-  if (!Array.isArray(value)) return value;
-  if (value[0] !== TAG) throw new TypeError("Invalid server-function value encoding.");
+  if (value === null || typeof value !== "object") return value;
+  if (!Array.isArray(value) || value[0] !== TAG) {
+    throw new TypeError("Invalid server-function value encoding.");
+  }
   const kind = value[1];
   switch (kind) {
     case "undefined": return undefined;
