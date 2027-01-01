@@ -34,6 +34,9 @@ export type Component<Props = Record<string, unknown>> = (props: Props) => Child
 export declare const PENDING_BOUNDARY: unique symbol;
 export declare const ERROR_BOUNDARY: unique symbol;
 export declare function dynamic(getter: () => Child): DynamicChild;
+export declare function isVNodeMode(): boolean;
+export declare function withVNodeMode<T>(callback: () => T): T;
+export declare function bindProps(element: Element, props?: Record<string, unknown>, namespace?: "html" | "svg"): void;
 export declare function createVNode(type: string, props?: Record<string, unknown>, namespace?: "html" | "svg"): VNode;
 export declare function isVNode(value: unknown): value is VNode;
 export declare function getVNodeInfo(value: VNode): { type: string; props: Record<string, unknown>; namespace: "html" | "svg"; owner: unknown };

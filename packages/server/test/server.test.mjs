@@ -20,7 +20,7 @@ test("serializes dynamic child expressions", async () => {
   const html = await renderToString(() => jsx("p", {
     children: [dynamic(() => count.value)]
   }));
-  assert.equal(html, "<p>7</p>");
+  assert.equal(html, "<p><!--swirl:s-->7<!--swirl:e--></p>");
 });
 
 test("awaits pending resource reads and retries dynamic output", async () => {
@@ -30,7 +30,7 @@ test("awaits pending resource reads and retries dynamic output", async () => {
     children: [dynamic(() => value.value)]
   }));
   finish("resolved");
-  assert.equal(await result, "<p>resolved</p>");
+  assert.equal(await result, "<p><!--swirl:s-->resolved<!--swirl:e--></p>");
 });
 
 test("omits event listeners and serializes boolean attributes", async () => {
@@ -65,4 +65,12 @@ test("serializes SVG attributes with their HTML spelling", async () => {
     children: jsx("path", { d: "M0 0" })
   }, "svg"));
   assert.equal(html, '<svg stroke-width="2"><path d="M0 0"></path></svg>');
+});
+
+test("wraps dynamic output with hydration markers", async () => {
+  const value = $state("initial");
+  const html = await renderToString(() => jsx("p", {
+    children: [dynamic(() => value.value)]
+  }));
+  assert.equal(html, "<p><!--swirl:s-->initial<!--swirl:e--></p>");
 });

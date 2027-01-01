@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 
 import { $state, onDestroy } from "../../reactivity/src/index.js";
-import { renderToDOM } from "../src/index.js";
+import { hydrateToDOM, renderToDOM } from "../src/index.js";
 import { Await, Catch, createContext, lazy } from "../../../src/index.js";
 import { dynamic, jsx, template } from "../../../src/jsx-runtime.js";
 
@@ -326,5 +326,68 @@ test("lazy exposes an internal preload capability", async () => {
   const preloaded = await Lazy.preload();
   assert.equal(typeof preloaded, "function");
   assert.equal(preloaded({ label: "Warm" }).textContent, "Warm");
+  dom.window.close();
+});
+
+test("hydrates existing DOM, updates dynamic text, and preserves node identity", () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  container.innerHTML = "<p>Count: <!--swirl:s-->1<!--swirl:e--></p>";
+  const existing = container.querySelector("p");
+  const count = $state(1);
+
+  const app = () => {
+    const props = {};
+    Object.defineProperty(props, "children", {
+      enumerable: true,
+      get() { return ["Count: ", dynamic(() => count.value)]; }
+    });
+    return jsx("p", props);
+  };
+
+  const unmount = hydrateToDOM(app, container);
+  assert.equal(container.querySelector("p"), existing);
+  assert.equal(existing.textContent, "Count: 1");
+  count.value = 2;
+  assert.equal(container.querySelector("p"), existing);
+  assert.equal(existing.textContent, "Count: 2");
+  unmount();
+  assert.equal(container.childNodes.length, 0);
+  dom.window.close();
+});
+
+test("hydration attaches dynamic attributes and event handlers", () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  container.innerHTML = '<button title="first">Click</button>';
+  const button = container.querySelector("button");
+  const label = $state("first");
+  const clicks = $state(0);
+
+  const app = () => {
+    const props = { onClick: () => { clicks.value += 1; }, children: "Click" };
+    Object.defineProperty(props, "title", {
+      enumerable: true,
+      get() { return label.value; }
+    });
+    return jsx("button", props);
+  };
+
+  const unmount = hydrateToDOM(app, container);
+  label.value = "second";
+  assert.equal(button.getAttribute("title"), "second");
+  button.dispatchEvent(new dom.window.Event("click"));
+  assert.equal(clicks.value, 1);
+  unmount();
+  dom.window.close();
+});
+
+test("hydration reports structural mismatches without replacing existing nodes", () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  container.innerHTML = "<span>wrong</span>";
+  const existing = container.firstChild;
+  assert.throws(() => hydrateToDOM(() => jsx("p", { children: "right" }), container), /hydration mismatch/);
+  assert.equal(container.firstChild, existing);
   dom.window.close();
 });

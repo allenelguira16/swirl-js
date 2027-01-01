@@ -166,6 +166,10 @@ async function serializeVNode(value, state) {
   return "<" + type + attributes + ">" + body + "</" + type + ">";
 }
 async function serializeValue(input, state) {
+  if (isDynamic(input)) {
+    const dynamicValue = await resolveRaw(input, state.owner);
+    return "<!--swirl:s-->" + await serializeValue(dynamicValue, state) + "<!--swirl:e-->";
+  }
   const value = await resolveRaw(input, state.owner);
   if (value === null || value === undefined || typeof value === "boolean") return "";
   if (Array.isArray(value)) {

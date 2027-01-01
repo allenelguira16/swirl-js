@@ -55,6 +55,34 @@ export function getTemplateMarkup(value) {
 }
 
 /** Marks a child expression as reactive without confusing it with a function value. */
+function isDOMProperty(element, name) {
+  return name in element && !name.startsWith("aria-") && !name.startsWith("data-") && name !== "list" && name !== "form";
+}
+function normalizeEventName(prop) {
+  const capture = prop.endsWith("Capture");
+  const name = prop.slice(2, capture ? -7 : undefined);
+  return { name: name.charAt(0).toLowerCase() + name.slice(1), capture };
+}
+export function bindProps(element, props = {}, namespace = "html") {
+  for (const name of Object.keys(props)) {
+    if (name === "children" || name === "key") continue;
+    const descriptor = Object.getOwnPropertyDescriptor(props, name);
+    const value = typeof descriptor?.get === "function" ? dynamic(() => props[name]) : props[name];
+    if (name === "ref") {
+      const reference = props[name];
+      if (typeof reference === "function") reference(element);
+      else if (reference && typeof reference === "object") reference.current = element;
+    } else if (name === "html") setProperty(element, "innerHTML", value);
+    else if (name === "style") setStyle(element, value);
+    else if (/^on[A-Z]/.test(name)) {
+      const event = normalizeEventName(name);
+      setEvent(element, event.name, value, event.capture);
+    } else if (name === "className") setAttribute(element, "class", value);
+    else if (isDOMProperty(element, name)) setProperty(element, name, value);
+    else setAttribute(element, name, value);
+  }
+}
+
 export function dynamic(getter) {
   if (typeof getter !== "function") throw new TypeError("dynamic() expects a getter.");
   return Object.freeze({ [DYNAMIC]: true, getter, owner: getOwner() });
@@ -216,7 +244,7 @@ export function template(markup) {
   const serverNode = Object.freeze({ [TEMPLATE_NODE]: true, markup });
 
   return (document = globalThis.document) => {
-    if (!document) return serverNode;
+    if (!document || isVNodeMode()) return serverNode;
     let cached = templates.get(document);
     if (!cached) {
       const element = document.createElement("template");
