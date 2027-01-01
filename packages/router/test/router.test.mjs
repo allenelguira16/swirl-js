@@ -15,7 +15,7 @@ import {
   navigate,
   normalizePath,
   parseLocation
-} from "../src/index.js";
+} from "../dist/index.js";
 
 test("normalizes pathnames and matches decoded params and wildcards", () => {
   assert.equal(normalizePath("//users///"), "/users");

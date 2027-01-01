@@ -4,8 +4,8 @@ import { JSDOM } from "jsdom";
 
 import { $state, onDestroy } from "@swirl-js/reactivity";
 import { hydrateToDOM, renderToDOM } from "@swirl-js/client";
-import { Await, Catch, createContext, lazy } from "swirl-js";
-import { dynamic, jsx, template } from "swirl-js/jsx-runtime";
+import { Await, Catch, createContext, lazy } from "../../../dist/src/index.js";
+import { dynamic, jsx, template } from "../../../dist/src/jsx-runtime.js";
 
 function setupDOM() {
   const dom = new JSDOM("<!doctype html><html><body></body></html>");

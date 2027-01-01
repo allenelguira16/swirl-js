@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { renderToString } from "@swirl-js/server";
 import { JSDOM } from "jsdom";
-import { jsx } from "swirl-js/jsx-runtime";
+import { jsx } from "../../../dist/src/jsx-runtime.js";
 import { dynamic, template } from "@swirl-js/render";
 import { $state, onMount } from "@swirl-js/reactivity";
 
