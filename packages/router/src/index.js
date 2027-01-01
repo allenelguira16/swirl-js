@@ -6,7 +6,7 @@ import { jsx } from "swirl-js/jsx-runtime";
 import { createBrowserHistory, createMemoryHistory } from "./history.js";
 import { compileRoutes, findRouteBranch, matchPath, normalizePath, toSegments } from "./path.js";
 
-export { createBrowserHistory, createMemoryHistory, compileRoutes, findRouteBranch, matchPath, normalizePath, toSegments };
+export { createBrowserHistory, createMemoryHistory, compileRoutes, findRouteBranch, matchPath, normalizePath, parseLocation, toSegments };
 
 export const [RouterProvider, useRouter] = createContext();
 export const [RouteContextProvider, useRouteContext] = createContext();
@@ -64,6 +64,7 @@ export function createRouter(options) {
     error: undefined
   });
 
+  const locationRef = state.location;
   let disposed = false;
   let revision = 0;
   let controller;
@@ -126,7 +127,17 @@ export function createRouter(options) {
         }
       }
       if (disposed || id !== revision || signal.aborted) return;
-      state.location = location;
+      locationRef.pathname = location.pathname;
+      locationRef.search = location.search;
+      locationRef.hash = location.hash;
+      if (
+        typeof window !== "undefined" &&
+        navigationRegistrations.at(-1)?.router === router
+      ) {
+        fallbackLocation.pathname = location.pathname;
+        fallbackLocation.search = location.search;
+        fallbackLocation.hash = location.hash;
+      }
       state.match = match;
       state.params = match?.params ?? Object.create(null);
       state.search = nextSearch;
@@ -241,6 +252,41 @@ export function useLocation() {
 const fallbackLocation = $store(parseLocation(
   typeof window === "undefined" ? "/" : window.location.pathname + window.location.search + window.location.hash
 ));
+const locationNavigations = new WeakMap();
+const navigationRegistrations = [];
+
+function registerLocationNavigation(location, router) {
+  locationNavigations.set(location, router);
+  if (typeof window !== "undefined") {
+    navigationRegistrations.push({ location, router });
+  }
+}
+
+function unregisterLocationNavigation(location, router) {
+  if (locationNavigations.get(location) === router) {
+    locationNavigations.delete(location);
+  }
+  const index = navigationRegistrations.findIndex((entry) => entry.router === router);
+  if (index >= 0) navigationRegistrations.splice(index, 1);
+  const active = navigationRegistrations.at(-1)?.router;
+  if (active) {
+    const location = active.state.location;
+    fallbackLocation.pathname = location.pathname;
+    fallbackLocation.search = location.search;
+    fallbackLocation.hash = location.hash;
+  }
+}
+
+if (typeof window !== "undefined") {
+  const syncFallbackLocation = () => {
+    const next = parseLocation(window.location.href);
+    fallbackLocation.pathname = next.pathname;
+    fallbackLocation.search = next.search;
+    fallbackLocation.hash = next.hash;
+  };
+  window.addEventListener("popstate", syncFallbackLocation);
+  window.addEventListener("hashchange", syncFallbackLocation);
+}
 
 export const $location = new Proxy(fallbackLocation, {
   get(target, key) {
@@ -289,13 +335,51 @@ export const $search = new Proxy(Object.create(null), {
   }
 });
 
-export function navigate(to, router) {
-  const active = router ?? useRouter();
-  active.navigate(to);
+function getRouterForLocation(location) {
+  const direct = location && locationNavigations.get(location);
+  if (direct) return direct;
+  if (location === $location) return navigationRegistrations.at(-1)?.router;
+  return undefined;
 }
-export function replace(to, router) {
-  const active = router ?? useRouter();
-  active.replace(to);
+
+function updateFallbackURL(to, method) {
+  const base = "http://swirl.local" +
+    fallbackLocation.pathname + fallbackLocation.search + fallbackLocation.hash;
+  const target = new URL(to, base);
+  const next = parseLocation(target.href);
+  if (typeof window !== "undefined") {
+    if (target.origin !== window.location.origin) {
+      window.location.assign(target.href);
+      return;
+    }
+    window.history[method === "replace" ? "replaceState" : "pushState"](null, "", serializeLocation(next));
+  }
+  fallbackLocation.pathname = next.pathname;
+  fallbackLocation.search = next.search;
+  fallbackLocation.hash = next.hash;
+}
+
+function activeLocation(location) {
+  if (location) return location;
+  try { return useRouter().state.location; } catch { return $location; }
+}
+
+export function currentLocation() {
+  return activeLocation();
+}
+
+export function navigate(to, location) {
+  const current = activeLocation(location);
+  const router = getRouterForLocation(current);
+  if (router) router.navigate(to);
+  else updateFallbackURL(to, "push");
+}
+
+export function replace(to, location) {
+  const current = activeLocation(location);
+  const router = getRouterForLocation(current);
+  if (router) router.replace(to);
+  else updateFallbackURL(to, "replace");
 }
 
 const ROUTER_ORIGIN = "http://swirl.local";

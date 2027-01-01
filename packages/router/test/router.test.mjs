@@ -7,6 +7,7 @@ import {
   createRouter,
   findRouteBranch,
   matchPath,
+  navigate,
   normalizePath,
   parseLocation
 } from "../src/index.js";
@@ -69,4 +70,24 @@ test("parses location without sharing mutable request state", () => {
     search: "?x=1",
     hash: "#part"
   });
+});
+
+
+test("router location stays stable and can navigate outside route components", async () => {
+  const history = createMemoryHistory({ initialEntries: ["/users/1"] });
+  const router = createRouter({
+    history,
+    routes: [{ path: "/users/:id", component() {} }]
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  const location = router.state.location;
+
+  navigate("/users/3", location);
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(router.state.location, location);
+  assert.equal(location.pathname, "/users/3");
+  assert.equal(router.state.params.id, "3");
+  router.dispose();
+  history.dispose();
 });

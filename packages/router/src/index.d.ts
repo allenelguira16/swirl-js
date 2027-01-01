@@ -81,11 +81,12 @@ export declare function RouteOutlet(): JSX.Element;
 export declare function Outlet(props?: { children?: JSX.Element }): JSX.Element;
 export declare function useRouter<TContext = unknown>(): RouterInstance<TContext>;
 export declare function useLocation(): Location;
+export declare function currentLocation(): Location;
 export declare const $location: Readonly<Location>;
 export declare const $params: RouteParams;
 export declare const $search: Record<string, string | string[] | undefined>;
-export declare function navigate(to: string, router?: RouterInstance): void;
-export declare function replace(to: string, router?: RouterInstance): void;
+export declare function navigate(to: string, location?: Location): void;
+export declare function replace(to: string, location?: Location): void;
 export declare function isActiveRoute(path: string, location?: Location, exact?: boolean): boolean;
 export declare function Link(props: {
   href: string;
