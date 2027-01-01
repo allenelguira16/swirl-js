@@ -5,7 +5,7 @@ import { JSDOM } from "jsdom";
 import { $state, onDestroy } from "../../reactivity/src/index.js";
 import { renderToDOM } from "../src/index.js";
 import { Await, Catch, createContext, lazy } from "../../../src/index.js";
-import { dynamic, jsx } from "../../../src/jsx-runtime.js";
+import { dynamic, jsx, template } from "../../../src/jsx-runtime.js";
 
 function setupDOM() {
   const dom = new JSDOM("<!doctype html><html><body></body></html>");
@@ -277,5 +277,21 @@ test("Await re-shows its fallback for later pending reads with suspense enabled"
   assert.equal(container.textContent, "Updated");
 
   unmount();
+  dom.window.close();
+});
+
+
+test("template factories return independent fragments and preserve edge whitespace", () => {
+  const dom = setupDOM();
+  const createFragment = template(" first <strong>two</strong> ");
+
+  const first = createFragment(document);
+  assert.equal(first.textContent, " first two ");
+  first.firstChild.remove();
+
+  const second = createFragment(document);
+  assert.equal(second.textContent, " first two ");
+  assert.equal(second.querySelector("strong").textContent, "two");
+
   dom.window.close();
 });
