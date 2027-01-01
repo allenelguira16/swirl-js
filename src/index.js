@@ -13,7 +13,6 @@ import {
   PENDING_BOUNDARY,
   ERROR_BOUNDARY
 } from "@swirl-js/render";
-import { jsx, Fragment } from "./jsx-runtime.js";
 
 export * from "@swirl-js/reactivity";
 export * from "@swirl-js/render";
@@ -114,13 +113,13 @@ export function Await(props) {
 /** Lazily loads a component and replaces the placeholder when it resolves. */
 export function lazy(loader) {
   if (typeof loader !== "function") throw new TypeError("lazy() expects a loader function.");
+
   let component;
   let failure;
   let request;
+  const loaded = $state(false);
 
   return function LazyComponent(props) {
-    const loaded = $state(false);
-
     return dynamic(() => {
       if (loaded.value) {
         if (failure) throw failure;
@@ -128,19 +127,20 @@ export function lazy(loader) {
       }
 
       if (!request) {
-        request = Promise.resolve().then(loader).then(
-          (module) => {
-            component = module.default;
+        request = Promise.resolve()
+          .then(loader)
+          .then((module) => {
+            component = module?.default;
             if (typeof component !== "function") {
               throw new TypeError("A lazy module must have a default component export.");
             }
-            loaded.value = true;
-          },
-          (error) => {
+          })
+          .catch((error) => {
             failure = error;
+          })
+          .finally(() => {
             loaded.value = true;
-          }
-        );
+          });
       }
 
       return null;
@@ -158,4 +158,3 @@ export function Portal(props) {
   return null;
 }
 
-export type { JSX } from "./jsx-runtime.js";

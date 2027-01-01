@@ -4,7 +4,7 @@ import { JSDOM } from "jsdom";
 
 import { $state, onDestroy } from "../../reactivity/src/index.js";
 import { renderToDOM } from "../src/index.js";
-import { Await, Catch, createContext } from "../../../src/index.js";
+import { Await, Catch, createContext, lazy } from "../../../src/index.js";
 import { dynamic, jsx } from "../../../src/jsx-runtime.js";
 
 function setupDOM() {
@@ -157,6 +157,36 @@ test("Catch handles errors thrown by descendant dynamic regions", async () => {
   const unmount = renderToDOM(app, container);
   await Promise.resolve();
   assert.equal(container.textContent, "render failed");
+  unmount();
+  dom.window.close();
+});
+
+
+test("lazy component instances all update from the shared loader", async () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  let resolveModule;
+  const LazyLabel = lazy(() => new Promise((resolvePromise) => {
+    resolveModule = resolvePromise;
+  }));
+
+  const app = () => jsx("main", {
+    children: [
+      jsx(LazyLabel, { label: "first" }),
+      jsx(LazyLabel, { label: "second" })
+    ]
+  });
+
+  const unmount = renderToDOM(app, container);
+  assert.equal(container.textContent, "");
+
+  await Promise.resolve();
+  resolveModule({
+    default: ({ label }) => jsx("span", { children: label })
+  });
+  await new Promise((resolvePromise) => setImmediate(resolvePromise));
+
+  assert.equal(container.textContent, "firstsecond");
   unmount();
   dom.window.close();
 });

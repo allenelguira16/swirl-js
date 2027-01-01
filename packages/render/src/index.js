@@ -72,6 +72,10 @@ function mountChild(parent, value, before) {
     const regionOwner = createOwner(value.owner && !value.owner.disposed ? value.owner : getOwner());
 
     const render = () => {
+      const disposePrevious = disposeCurrent;
+      disposeCurrent = () => {};
+      disposePrevious();
+
       const branchOwner = createOwner(regionOwner);
       try {
         const nextValue = runWithOwner(branchOwner, value.getter);
