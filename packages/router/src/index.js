@@ -170,9 +170,11 @@ export function createRouter(options) {
       revision += 1;
       controller?.abort();
       stop();
+      unregisterLocationNavigation(locationRef, router);
       if (ownsHistory) history.dispose?.();
     }
   };
+  registerLocationNavigation(locationRef, router);
   // Initial guards and async search validation use the same path as navigation.
   void resolveTransition(serializeLocation(initialLocation));
   return router;
