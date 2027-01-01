@@ -66,3 +66,14 @@ test("returns typed server errors and does not leak unknown exceptions", async (
   const hiddenBody = JSON.parse(await hidden.text());
   assert.notEqual(decodeServerFunctionValue(hiddenBody.error).message, "internal secret");
 });
+
+test("safely round-trips an own __proto__ key", () => {
+  const value = {};
+  Object.defineProperty(value, "__proto__", {
+    value: "ordinary data", enumerable: true, writable: true, configurable: true
+  });
+  const decoded = decodeServerFunctionValue(encodeServerFunctionValue(value));
+  assert.equal(Object.getPrototypeOf(decoded), Object.prototype);
+  assert.equal(Object.hasOwn(decoded, "__proto__"), true);
+  assert.equal(decoded.__proto__, "ordinary data");
+});

@@ -1,4 +1,10 @@
 export declare const SERVER_FUNCTION_PROTOCOL_VERSION: 1;
+export interface ServerFunctionCallOptions {
+  endpoint?: string;
+  fetch?: typeof globalThis.fetch;
+  headers?: HeadersInit;
+  signal?: AbortSignal;
+}
 export interface ServerFunctionErrorOptions {
   name?: string; code?: string; status?: number; details?: unknown;
 }
