@@ -6,7 +6,7 @@ import { jsx } from "swirl-js/jsx-runtime";
 import { createBrowserHistory, createMemoryHistory } from "./history.js";
 import { compileRoutes, findRouteBranch, matchPath, normalizePath, toSegments } from "./path.js";
 
-export { createBrowserHistory, createMemoryHistory, compileRoutes, findRouteBranch, matchPath, normalizePath, parseLocation, toSegments };
+export { createBrowserHistory, createMemoryHistory, compileRoutes, findRouteBranch, matchPath, normalizePath, toSegments };
 
 export const [RouterProvider, useRouter] = createContext();
 export const [RouteContextProvider, useRouteContext] = createContext();
