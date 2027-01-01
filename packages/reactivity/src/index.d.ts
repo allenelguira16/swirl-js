@@ -65,6 +65,7 @@ export interface Owner {
 
 export interface OwnerOptions {
   identity?: boolean;
+  server?: boolean;
 }
 
 export type ResourceGetter<T> =

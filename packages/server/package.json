@@ -1,11 +1,21 @@
 {
   "name": "@swirl-js/server",
   "version": "0.1.0",
-  "description": "Independent server rendering backend for Swirl.",
+  "description": "Server-side HTML renderer for Swirl.",
   "license": "ISC",
   "type": "module",
   "files": [
+    "src",
     "README.md"
   ],
-  "exports": {}
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "dependencies": {
+    "@swirl-js/reactivity": "workspace:*",
+    "@swirl-js/render": "workspace:*"
+  }
 }

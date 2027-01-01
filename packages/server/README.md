@@ -1,3 +1,13 @@
 # @swirl-js/server
 
-The server package is reserved for Swirl's independent string and streaming renderer. It will consume compiler server output directly rather than creating browser DOM nodes or reusing the client renderer. No public server rendering entry point is exposed in this initial engine slice.
+The server package renders compiled JSX through the same runtime factories as the
+browser renderer. Without a DOM, intrinsic JSX creates lightweight descriptors
+that are serialized directly to HTML. This does not construct browser nodes or
+perform virtual-DOM reconciliation.
+
+`renderToString(component, props?)` waits for pending reactive resources and
+retries dynamic output while keeping the root component instance alive. Static
+compiler templates are emitted directly.
+
+Streaming output, SSR hydration markers, and client hydration are not implemented
+yet.

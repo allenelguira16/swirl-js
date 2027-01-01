@@ -943,6 +943,7 @@ export function createOwner(parent = activeOwner, options = {}) {
     cleanups: new Set(),
     context: new Map(),
     identity: options.identity !== false,
+    server: options.server === true,
     disposed: false
   };
   if (parent && !parent.disposed) parent.children.add(owner);
@@ -1025,6 +1026,10 @@ export function onMount(callback) {
   if (typeof callback !== "function") throw new TypeError("onMount() expects a function.");
   const owner = activeOwner;
   if (!owner) throw new Error("onMount() must be called inside an owner scope.");
+
+  for (let current = owner; current; current = current.parent) {
+    if (current.server) return () => {};
+  }
 
   let canceled = false;
   let cleanup;

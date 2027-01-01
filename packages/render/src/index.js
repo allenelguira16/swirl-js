@@ -9,6 +9,8 @@ import {
 } from "@swirl-js/reactivity";
 
 const DYNAMIC = Symbol("swirl.dynamic");
+const VNODE = Symbol("swirl.vnode");
+const TEMPLATE_NODE = Symbol("swirl.template-node");
 export const PENDING_BOUNDARY = Symbol("swirl.pending-boundary");
 export const ERROR_BOUNDARY = Symbol("swirl.error-boundary");
 
@@ -20,8 +22,36 @@ function isNode(value) {
   return value !== null && typeof value === "object" && typeof value.nodeType === "number";
 }
 
-function isDynamic(value) {
+export function isDynamic(value) {
   return value !== null && typeof value === "object" && value[DYNAMIC] === true;
+}
+
+export function evaluateDynamic(value) {
+  if (!isDynamic(value)) throw new TypeError("Expected a Swirl dynamic marker.");
+  const owner = value.owner;
+  return owner && !owner.disposed ? runWithOwner(owner, value.getter) : value.getter();
+}
+
+export function createVNode(type, props = {}, namespace = "html") {
+  return Object.freeze({ [VNODE]: true, type, props, namespace, owner: getOwner() });
+}
+
+export function isVNode(value) {
+  return value !== null && typeof value === "object" && value[VNODE] === true;
+}
+
+export function getVNodeInfo(value) {
+  if (!isVNode(value)) throw new TypeError("Expected a Swirl VNode.");
+  return { type: value.type, props: value.props, namespace: value.namespace, owner: value.owner };
+}
+
+export function isTemplateNode(value) {
+  return value !== null && typeof value === "object" && value[TEMPLATE_NODE] === true;
+}
+
+export function getTemplateMarkup(value) {
+  if (!isTemplateNode(value)) throw new TypeError("Expected a Swirl template node.");
+  return value.markup;
 }
 
 /** Marks a child expression as reactive without confusing it with a function value. */
@@ -183,9 +213,10 @@ function mountChild(parent, value, before) {
 /** Creates a per-document cached HTML template factory. */
 export function template(markup) {
   const templates = new WeakMap();
+  const serverNode = Object.freeze({ [TEMPLATE_NODE]: true, markup });
 
   return (document = globalThis.document) => {
-    if (!document) throw new Error("Swirl templates require a DOM document.");
+    if (!document) return serverNode;
     let cached = templates.get(document);
     if (!cached) {
       const element = document.createElement("template");

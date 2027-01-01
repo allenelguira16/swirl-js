@@ -1,4 +1,4 @@
-import { Fragment, dynamic, insert, setAttribute, setEvent, setProperty, setStyle, template } from "@swirl-js/render";
+import { createVNode, Fragment, dynamic, insert, setAttribute, setEvent, setProperty, setStyle, template } from "@swirl-js/render";
 
 function isProperty(element, name) {
   return name in element &&
@@ -30,7 +30,7 @@ export function jsx(type, props = {}, namespace = "html") {
   if (typeof type === "function") return type(props);
 
   if (typeof document === "undefined") {
-    throw new Error("The Swirl client JSX runtime cannot run during server rendering.");
+    return createVNode(type, props, namespace);
   }
 
   const element = createElement(type, namespace);

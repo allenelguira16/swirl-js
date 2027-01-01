@@ -21,15 +21,6 @@ export function swirl(options = {}) {
 
       if (!result.changed) return null;
 
-      // Server output is intentionally not emitted yet. Avoid claiming that a
-      // browser-only JSX runtime is a working SSR backend.
-      if (transformOptions?.ssr) {
-        this.error(
-          "Swirl SSR compilation is not implemented in this engine milestone. " +
-          "Use CSR until the independent server backend is available."
-        );
-      }
-
       return {
         code: result.code,
         map: result.map
