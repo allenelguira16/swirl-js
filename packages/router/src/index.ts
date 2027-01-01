@@ -361,7 +361,7 @@ function updateFallbackURL(to, method) {
   fallbackLocation.hash = next.hash;
 }
 
-function activeLocation(location) {
+function activeLocation(location?: any) {
   if (location) return location;
   try { return (useRouter as () => any)().state.location; } catch { return $location; }
 }
