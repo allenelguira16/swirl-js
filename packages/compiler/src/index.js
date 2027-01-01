@@ -102,6 +102,168 @@ function createCompiler(source, filename, options) {
   const fragmentAlias = freshIdentifier(source, "_Fragment");
   const dynamicAlias = freshIdentifier(source, "_dynamic");
 
+  const templates = [];
+  const templateNames = new Map();
+  const voidElements = new Set([
+    "area", "base", "br", "col", "embed", "hr", "img", "input",
+    "link", "meta", "param", "source", "track", "wbr"
+  ]);
+  const svgAttributeNames = new Map([
+    ["alignmentBaseline", "alignment-baseline"],
+    ["baselineShift", "baseline-shift"],
+    ["clipPath", "clip-path"],
+    ["clipRule", "clip-rule"],
+    ["colorInterpolation", "color-interpolation"],
+    ["colorInterpolationFilters", "color-interpolation-filters"],
+    ["dominantBaseline", "dominant-baseline"],
+    ["fillOpacity", "fill-opacity"],
+    ["fillRule", "fill-rule"],
+    ["floodColor", "flood-color"],
+    ["floodOpacity", "flood-opacity"],
+    ["fontFamily", "font-family"],
+    ["fontSize", "font-size"],
+    ["fontWeight", "font-weight"],
+    ["letterSpacing", "letter-spacing"],
+    ["markerEnd", "marker-end"],
+    ["markerMid", "marker-mid"],
+    ["markerStart", "marker-start"],
+    ["strokeDasharray", "stroke-dasharray"],
+    ["strokeDashoffset", "stroke-dashoffset"],
+    ["strokeLinecap", "stroke-linecap"],
+    ["strokeLinejoin", "stroke-linejoin"],
+    ["strokeMiterlimit", "stroke-miterlimit"],
+    ["strokeOpacity", "stroke-opacity"],
+    ["strokeWidth", "stroke-width"],
+    ["textAnchor", "text-anchor"],
+    ["textDecoration", "text-decoration"],
+    ["vectorEffect", "vector-effect"]
+  ]);
+
+  function escapeHTMLText(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function escapeHTMLAttribute(value) {
+    return escapeHTMLText(value)
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getStaticLiteral(node) {
+    if (!node || node.type !== "Literal") return { static: false };
+    return { static: true, value: node.value };
+  }
+
+  function serializeStaticChildren(children, namespace) {
+    let output = "";
+    for (const child of children || []) {
+      if (child.type === "JSXText") {
+        const raw = typeof child.value === "string"
+          ? child.value
+          : source.slice(child.start, child.end);
+        output += escapeHTMLText(normalizeJSXText(raw));
+        continue;
+      }
+
+      if (child.type === "JSXExpressionContainer") {
+        const expressionNode = child.expression;
+        if (!expressionNode || expressionNode.type === "JSXEmptyExpression") continue;
+        const literal = getStaticLiteral(expressionNode);
+        if (!literal.static) return undefined;
+        if (literal.value === null || typeof literal.value === "boolean") continue;
+        output += escapeHTMLText(literal.value);
+        continue;
+      }
+
+      if (child.type === "JSXElement" || child.type === "JSXFragment") {
+        const markup = serializeStaticMarkup(child, namespace);
+        if (markup === undefined) return undefined;
+        output += markup;
+        continue;
+      }
+
+      // Spread children and other expression forms need runtime evaluation.
+      return undefined;
+    }
+    return output;
+  }
+
+  function serializeStaticMarkup(node, inheritedNamespace = "html") {
+    if (node.type === "JSXFragment") {
+      return serializeStaticChildren(node.children, inheritedNamespace);
+    }
+    if (node.type !== "JSXElement") return undefined;
+
+    const opening = node.openingElement;
+    const rawName = identifierName(opening.name);
+    const intrinsic = opening.name.type !== "JSXMemberExpression" &&
+      (opening.name.type === "JSXNamespacedName" || isIntrinsicName(rawName));
+    if (!intrinsic || !rawName || rawName === "script" || rawName === "style") {
+      return undefined;
+    }
+
+    const elementNamespace = rawName === "svg" ? "svg" : inheritedNamespace;
+    const childNamespace = rawName === "foreignObject" && elementNamespace === "svg"
+      ? "html"
+      : elementNamespace;
+
+    let attributes = "";
+    for (const attribute of opening.attributes || []) {
+      if (attribute.type === "JSXSpreadAttribute") return undefined;
+      const sourceName = identifierName(attribute.name);
+      if (!sourceName || sourceName === "ref" || sourceName === "html") return undefined;
+      if (sourceName === "key") continue;
+      if (/^on[A-Za-z]/.test(sourceName)) return undefined;
+
+      let value;
+      let isBoolean = false;
+      if (attribute.value === null) {
+        isBoolean = true;
+      } else if (attribute.value.type === "Literal") {
+        value = attribute.value.value;
+      } else if (attribute.value.type === "JSXExpressionContainer") {
+        const literal = getStaticLiteral(attribute.value.expression);
+        if (!literal.static) return undefined;
+        value = literal.value;
+        if (typeof value === "boolean") isBoolean = true;
+      } else {
+        return undefined;
+      }
+
+      if (value === null || value === undefined || value === false) continue;
+      const name = sourceName === "className"
+        ? "class"
+        : sourceName === "htmlFor"
+          ? "for"
+          : elementNamespace === "svg"
+            ? (svgAttributeNames.get(sourceName) || sourceName)
+            : sourceName;
+      const text = isBoolean || value === true ? "" : escapeHTMLAttribute(value);
+      attributes += " " + name + '="' + text + '"';
+    }
+
+    const children = serializeStaticChildren(node.children, childNamespace);
+    if (children === undefined) return undefined;
+    if (voidElements.has(rawName)) {
+      if (children.length > 0) return undefined;
+      return "<" + rawName + attributes + ">";
+    }
+    return "<" + rawName + attributes + ">" + children + "</" + rawName + ">";
+  }
+
+  function registerStaticTemplate(markup) {
+    let identifier = templateNames.get(markup);
+    if (!identifier) {
+      identifier = freshIdentifier(source, "_template" + templates.length);
+      templateNames.set(markup, identifier);
+      templates.push({ identifier, markup });
+    }
+    return identifier + "()";
+  }
+
   function expression(node, namespace) {
     const roots = collectJSXRoots(node);
     const edits = roots.map((root) => ({
@@ -165,6 +327,8 @@ function createCompiler(source, filename, options) {
   }
 
   function compileJSX(node, inheritedNamespace = "html") {
+    const staticMarkup = serializeStaticMarkup(node, inheritedNamespace);
+    if (staticMarkup !== undefined) return registerStaticTemplate(staticMarkup);
     if (node.type === "JSXFragment") {
       const childProps = lazyChildrenProperty(node.children, inheritedNamespace);
       return jsxAlias + "(" + fragmentAlias + ", { " + childProps + " })";
@@ -222,7 +386,9 @@ function createCompiler(source, filename, options) {
     compileJSX,
     jsxAlias,
     fragmentAlias,
-    dynamicAlias
+    dynamicAlias,
+    templateAlias: freshIdentifier(source, "_template"),
+    templates
   };
 }
 
@@ -301,19 +467,26 @@ export function compile(source, filename = "module.tsx", options = {}) {
 
   let code = applyEdits(source, 0, source.length, edits);
   const directiveEnd = findDirectiveEnd(source, parsed.program);
-  const importSource = "import { jsx as " + state.jsxAlias +
-    ", Fragment as " + state.fragmentAlias +
-    ", dynamic as " + state.dynamicAlias +
-    " } from \"swirl-js/jsx-runtime\";\n";
+  const imports = [
+    "jsx as " + state.jsxAlias,
+    "Fragment as " + state.fragmentAlias,
+    "dynamic as " + state.dynamicAlias
+  ];
+  if (state.templates.length > 0) imports.push("template as " + state.templateAlias);
+  const importSource = "import { " + imports.join(", ") + " } from \"swirl-js/jsx-runtime\";\n";
+  const templateDeclarations = state.templates.map(({ identifier, markup }) =>
+    "const " + identifier + " = " + state.templateAlias + "(" + JSON.stringify(markup) + ");"
+  ).join("\n");
+  const generated = importSource + (templateDeclarations ? templateDeclarations + "\n" : "");
 
   code = code.slice(0, directiveEnd) + (directiveEnd > 0 ? "\n" : "") +
-    importSource + code.slice(directiveEnd);
+    generated + code.slice(directiveEnd);
 
   return {
     code,
     map: null,
     ir: {
-      templates: 0,
+      templates: state.templates.length,
       bindings: countOccurrences(code, state.dynamicAlias + "("),
       components: 0,
       regions: 0

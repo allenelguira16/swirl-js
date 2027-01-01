@@ -189,7 +189,7 @@ export function template(markup) {
     let cached = templates.get(document);
     if (!cached) {
       const element = document.createElement("template");
-      element.innerHTML = markup.trim();
+      element.innerHTML = markup;
       cached = element;
       templates.set(document, cached);
     }

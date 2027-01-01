@@ -1,4 +1,4 @@
-import { Fragment, dynamic, insert, setAttribute, setEvent, setProperty, setStyle } from "@swirl-js/render";
+import { Fragment, dynamic, insert, setAttribute, setEvent, setProperty, setStyle, template } from "@swirl-js/render";
 
 function isProperty(element, name) {
   return name in element &&
@@ -88,4 +88,4 @@ export function jsx(type, props = {}, namespace = "html") {
 export const jsxs = jsx;
 export const jsxDEV = jsx;
 export { Fragment };
-export { dynamic };
+export { dynamic, template };

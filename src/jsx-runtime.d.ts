@@ -11,4 +11,4 @@ export declare function jsx(
 export declare const jsxs: typeof jsx;
 export declare const jsxDEV: typeof jsx;
 export declare function Fragment(props: { children?: SwirlJSX.Element }): SwirlJSX.Element;
-export { dynamic } from "@swirl-js/render";
+export { dynamic, template } from "@swirl-js/render";
