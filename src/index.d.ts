@@ -28,8 +28,21 @@ export declare function Await(props: {
   children: JSX.Element;
 }): JSX.Element;
 
+export declare function lazy<
+  Module extends Record<string, unknown>,
+  Name extends keyof Module
+>(
+  loader: () => Promise<Module>,
+  namedExport: Name,
+  moduleId?: string
+): Module[Name] extends (props: infer Props) => JSX.Element
+  ? (props: Props) => JSX.Element
+  : never;
+
 export declare function lazy<Props>(
-  loader: () => Promise<{ default: (props: Props) => JSX.Element }>
+  loader: () => Promise<{ default: (props: Props) => JSX.Element }>,
+  namedExport?: undefined,
+  moduleId?: string
 ): (props: Props) => JSX.Element;
 
 export declare function Portal<E extends Element>(

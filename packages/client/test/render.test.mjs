@@ -295,3 +295,23 @@ test("template factories return independent fragments and preserve edge whitespa
 
   dom.window.close();
 });
+
+
+test("lazy supports named component exports", async () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  const LazyLabel = lazy(
+    () => Promise.resolve({
+      Label: ({ value }) => jsx("strong", { children: value })
+    }),
+    "Label",
+    "labels-module"
+  );
+
+  const unmount = renderToDOM(() => jsx(LazyLabel, { value: "Named export" }), container);
+  await new Promise((resolvePromise) => setImmediate(resolvePromise));
+
+  assert.equal(container.textContent, "Named export");
+  unmount();
+  dom.window.close();
+});

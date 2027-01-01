@@ -124,13 +124,17 @@ export function Await(props) {
 }
 
 /** Lazily loads a component and replaces the placeholder when it resolves. */
-export function lazy(loader) {
+export function lazy(loader, namedExport = "default", moduleId) {
   if (typeof loader !== "function") throw new TypeError("lazy() expects a loader function.");
+  if (typeof namedExport !== "string" || namedExport.length === 0) {
+    throw new TypeError("lazy() expects a non-empty component export name.");
+  }
 
   let component;
   let failure;
   let request;
   const loaded = $state(false);
+  const moduleLabel = moduleId ? " in " + JSON.stringify(moduleId) : "";
 
   return function LazyComponent(props) {
     return dynamic(() => {
@@ -143,9 +147,12 @@ export function lazy(loader) {
         request = Promise.resolve()
           .then(loader)
           .then((module) => {
-            component = module?.default;
+            component = module?.[namedExport];
             if (typeof component !== "function") {
-              throw new TypeError("A lazy module must have a default component export.");
+              throw new TypeError(
+                "A lazy module" + moduleLabel + " must export a component named " +
+                JSON.stringify(namedExport) + "."
+              );
             }
           })
           .catch((error) => {
