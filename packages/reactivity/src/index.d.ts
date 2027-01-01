@@ -54,11 +54,17 @@ export type Store<T extends object> = StoreValue<T>;
 export type Async<T> = State<T>;
 
 export interface Owner {
+  readonly kind: "owner";
   readonly parent: Owner | null;
   readonly children: Set<Owner>;
   readonly cleanups: Set<() => void>;
-  readonly context: Map<symbol, unknown>;
+  readonly context: Map<string | symbol, unknown>;
+  readonly identity: boolean;
   disposed: boolean;
+}
+
+export interface OwnerOptions {
+  identity?: boolean;
 }
 
 export type ResourceGetter<T> =
@@ -97,7 +103,7 @@ export declare const transaction: typeof batch;
 export declare function untrack<T>(callback: () => T): T;
 export declare function flushSync(): void;
 
-export declare function createOwner(parent?: Owner | null): Owner;
+export declare function createOwner(parent?: Owner | null, options?: OwnerOptions): Owner;
 export declare function getOwner(): Owner | null | undefined;
 export declare function captureOwner(): Owner | null | undefined;
 export declare function bindOwner<Args extends unknown[], Result>(callback: (...args: Args) => Result): (...args: Args) => Result;

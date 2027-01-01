@@ -935,12 +935,14 @@ export function flushSync() {
   flushEffects();
 }
 
-export function createOwner(parent = activeOwner) {
+export function createOwner(parent = activeOwner, options = {}) {
   const owner = {
+    kind: "owner",
     parent: parent ?? null,
     children: new Set(),
     cleanups: new Set(),
     context: new Map(),
+    identity: options.identity !== false,
     disposed: false
   };
   if (parent && !parent.disposed) parent.children.add(owner);

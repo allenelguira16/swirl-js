@@ -315,3 +315,16 @@ test("lazy supports named component exports", async () => {
   unmount();
   dom.window.close();
 });
+
+
+test("lazy exposes an internal preload capability", async () => {
+  const dom = setupDOM();
+  const Lazy = lazy(() => Promise.resolve({
+    default: ({ label }) => jsx("span", { children: label })
+  }));
+
+  const preloaded = await Lazy.preload();
+  assert.equal(typeof preloaded, "function");
+  assert.equal(preloaded({ label: "Warm" }).textContent, "Warm");
+  dom.window.close();
+});

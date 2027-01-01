@@ -136,36 +136,53 @@ export function lazy(loader, namedExport = "default", moduleId) {
   const loaded = $state(false);
   const moduleLabel = moduleId ? " in " + JSON.stringify(moduleId) : "";
 
-  return function LazyComponent(props) {
+  const LazyComponent = function LazyComponent(props) {
     return dynamic(() => {
       if (loaded.value) {
         if (failure) throw failure;
         return component(props);
       }
 
-      if (!request) {
-        request = Promise.resolve()
-          .then(loader)
-          .then((module) => {
-            component = module?.[namedExport];
-            if (typeof component !== "function") {
-              throw new TypeError(
-                "A lazy module" + moduleLabel + " must export a component named " +
-                JSON.stringify(namedExport) + "."
-              );
-            }
-          })
-          .catch((error) => {
-            failure = error;
-          })
-          .finally(() => {
-            loaded.value = true;
-          });
-      }
-
+      startLoading();
       return null;
     });
   };
+
+  function startLoading() {
+    if (!request) {
+      request = Promise.resolve()
+        .then(loader)
+        .then((module) => {
+          component = module?.[namedExport];
+          if (typeof component !== "function") {
+            throw new TypeError(
+              "A lazy module" + moduleLabel + " must export a component named " +
+              JSON.stringify(namedExport) + "."
+            );
+          }
+        })
+        .catch((error) => {
+          failure = error;
+        })
+        .finally(() => {
+          loaded.value = true;
+        });
+    }
+    return request;
+  }
+
+  Object.defineProperty(LazyComponent, "preload", {
+    configurable: false,
+    enumerable: false,
+    value() {
+      return startLoading().then(() => {
+        if (failure) throw failure;
+        return component;
+      });
+    }
+  });
+
+  return LazyComponent;
 }
 
 /** Renders children into another DOM element after the component mounts. */

@@ -305,3 +305,12 @@ test("pending reads resume when a promise resolves to undefined", async () => {
   assert.equal(computed.value, undefined);
   assert.equal(isPending(computed), false);
 });
+
+
+test("createOwner accepts Vynn identity options", () => {
+  const parent = createOwner(null);
+  const child = createOwner(parent, { identity: false });
+  assert.equal(child.parent, parent);
+  assert.equal(child.identity, false);
+  disposeOwner(parent);
+});
