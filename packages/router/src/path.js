@@ -53,10 +53,12 @@ function compareSpecificity(left, right) {
   const a = toSegments(left.path);
   const b = toSegments(right.path);
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    const difference = rankSegment(a[i] ?? "") - rankSegment(b[i] ?? "");
+    const leftRank = a[i] === undefined ? -1 : rankSegment(a[i]);
+    const rightRank = b[i] === undefined ? -1 : rankSegment(b[i]);
+    const difference = rightRank - leftRank;
     if (difference) return difference;
   }
-  return a.length - b.length;
+  return b.length - a.length;
 }
 
 export function compileRoutes(routes) {
@@ -66,12 +68,12 @@ export function compileRoutes(routes) {
       const pathless = route.path === undefined || route.path === "";
       const fullPath = pathless ? parentPath || "/" : joinPaths(parentPath || "/", route.path);
       const branch = [...ancestors, { route, fullPath }];
-      candidates.push({ route, fullPath, branch, scorePath: fullPath });
+      candidates.push({ route, fullPath, path: fullPath, branch });
       visit(route.children, fullPath, branch);
     }
   };
   visit(routes, "/", []);
-  candidates.sort((a, b) => compareSpecificity(b, a));
+  candidates.sort(compareSpecificity);
   return candidates;
 }
 
