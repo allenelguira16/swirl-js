@@ -4,14 +4,14 @@ function resolveLocation(to, from) {
   return target.pathname + target.search + target.hash;
 }
 
-export function createMemoryHistory(options = {}) {
+export function createMemoryHistory(options: any = {}) {
   const input = options.initialEntries?.length ? options.initialEntries : ["/"];
-  const entries = [];
+  const entries: string[] = [];
   for (const entry of input) entries.push(resolveLocation(entry, entries.at(-1) ?? "/"));
   let index = Number.isFinite(options.initialIndex)
     ? Math.max(0, Math.min(Math.trunc(options.initialIndex), entries.length - 1))
     : entries.length - 1;
-  const listeners = new Set();
+  const listeners = new Set<(location: string) => void>();
   const notify = () => {
     const current = entries[index];
     for (const listener of [...listeners]) listener(current);
@@ -52,7 +52,7 @@ export function createMemoryHistory(options = {}) {
   };
 }
 
-export function createBrowserHistory(initialUrl) {
+export function createBrowserHistory(initialUrl?: string) {
   if (typeof window === "undefined") return createMemoryHistory({ initialEntries: [initialUrl ?? "/"] });
   if (initialUrl) {
     const target = new URL(initialUrl, window.location.href);

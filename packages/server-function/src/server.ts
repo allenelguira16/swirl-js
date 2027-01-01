@@ -37,7 +37,7 @@ function getId(request, prefix) {
   return ID_PATTERN.test(id) ? id : undefined;
 }
 
-export function createServerFunctionRegistry(initial = {}) {
+export function createServerFunctionRegistry(initial: Record<string, any> = {}): any {
   const handlers = new Map();
   for (const [id, handler] of Object.entries(initial)) {
     if (!ID_PATTERN.test(id) || typeof handler !== "function") throw new TypeError("Invalid server-function registration: " + id);
@@ -47,7 +47,7 @@ export function createServerFunctionRegistry(initial = {}) {
     get(id) { return handlers.get(id); },
     has(id) { return handlers.has(id); },
     get ids() { return [...handlers.keys()]; },
-    register(id, handler, options = {}) {
+    register(id: string, handler: any, options: any = {}) {
       if (!ID_PATTERN.test(id) || typeof handler !== "function") throw new TypeError("Invalid server-function registration.");
       if (handlers.has(id) && options.replace !== true) throw new Error("Server function already registered: " + id);
       handlers.set(id, handler);
@@ -57,7 +57,7 @@ export function createServerFunctionRegistry(initial = {}) {
   });
 }
 
-export function createServerFunctionHandler(registry, options = {}) {
+export function createServerFunctionHandler(registry: any, options: any = {}) {
   if (!registry || typeof registry.get !== "function") throw new TypeError("A server-function registry is required.");
   const prefix = options.prefix || DEFAULT_PREFIX;
   const maxBodyBytes = options.maxBodyBytes ?? 1024 * 1024;
@@ -123,6 +123,6 @@ export function createServerFunctionHandler(registry, options = {}) {
   };
 }
 
-export async function handleServerFunctionRequest(request, registry, options = {}) {
+export async function handleServerFunctionRequest(request: Request, registry: any, options: any = {}): Promise<Response> {
   return createServerFunctionHandler(registry, options)(request);
 }

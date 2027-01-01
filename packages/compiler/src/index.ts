@@ -15,14 +15,14 @@ function isNode(value) {
 }
 
 function childrenOf(node) {
-  const keys = visitorKeys[node.type];
+  const keys = (visitorKeys as Record<string, string[]>)[node.type];
   if (keys) return keys.flatMap((key) => {
     const value = node[key];
     if (Array.isArray(value)) return value.filter(isNode);
     return isNode(value) ? [value] : [];
   });
 
-  const result = [];
+  const result: any[] = [];
   for (const [key, value] of Object.entries(node)) {
     if (key === "loc" || key === "range" || key === "comments" || key === "tokens") continue;
     if (Array.isArray(value)) {
@@ -34,7 +34,7 @@ function childrenOf(node) {
   return result;
 }
 
-function collectJSXRoots(node, output = []) {
+function collectJSXRoots(node, output: any[] = []) {
   if (!isNode(node)) return output;
   if (node.type === "JSXElement" || node.type === "JSXFragment") {
     output.push(node);
@@ -97,13 +97,13 @@ function isIntrinsicName(name) {
   return /^[a-z]/.test(name) || name.includes("-") || name.includes(":");
 }
 
-function createCompiler(source, filename, options) {
+function createCompiler(source, filename, options: any) {
   const jsxAlias = freshIdentifier(source, "_jsx");
   const fragmentAlias = freshIdentifier(source, "_Fragment");
   const dynamicAlias = freshIdentifier(source, "_dynamic");
 
-  const templates = [];
-  const templateNames = new Map();
+  const templates: Array<{ identifier: string; markup: string }> = [];
+  const templateNames = new Map<string, string>();
   const voidElements = new Set([
     "area", "base", "br", "col", "embed", "hr", "img", "input",
     "link", "meta", "param", "source", "track", "wbr"
@@ -275,7 +275,7 @@ function createCompiler(source, filename, options) {
   }
 
   function childrenExpression(children, namespace) {
-    const output = [];
+    const output: string[] = [];
 
     for (const child of children || []) {
       if (child.type === "JSXText") {
@@ -348,7 +348,7 @@ function createCompiler(source, filename, options) {
       ? "html"
       : elementNamespace;
 
-    const properties = [];
+    const properties: string[] = [];
     for (const attribute of opening.attributes || []) {
       if (attribute.type === "JSXSpreadAttribute") {
         properties.push("..." + expression(attribute.argument, inheritedNamespace));
@@ -423,7 +423,7 @@ function findDirectiveEnd(source, program) {
  * intrinsic tags, component calls, fragments, text, expression children,
  * boolean attributes, spreads, and SVG namespaces.
  */
-export function compile(source, filename = "module.tsx", options = {}) {
+export function compile(source: string, filename = "module.tsx", options: any = {}) {
   if (typeof source !== "string") throw new TypeError("compile() expects source text.");
 
   const parsed = parseSync(filename, source, {
@@ -505,11 +505,11 @@ function countOccurrences(source, search) {
   return count;
 }
 
-export function transformSwirlOxc(source, filename = "module.tsx", options = {}) {
+export function transformSwirlOxc(source: string, filename = "module.tsx", options: any = {}) {
   return compile(source, filename, options).code;
 }
 
-export function analyze(source, filename = "module.tsx", options = {}) {
+export function analyze(source: string, filename = "module.tsx", options: any = {}) {
   const parsed = parseSync(filename, source, {
     lang: options.lang || inferLanguage(filename),
     sourceType: options.sourceType || "module",

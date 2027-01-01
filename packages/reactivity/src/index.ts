@@ -1,21 +1,21 @@
-const STATE_META = new WeakMap();
-const COMPUTED_META = new WeakMap();
-const STORE_RESOURCE_REFS = new WeakMap();
-const PROXY_TO_RAW = new WeakMap();
-const RAW_TO_PROXY = new WeakMap();
-const targetSources = new WeakMap();
+const STATE_META = new WeakMap<object, any>();
+const COMPUTED_META = new WeakMap<object, any>();
+const STORE_RESOURCE_REFS = new WeakMap<object, any>();
+const PROXY_TO_RAW = new WeakMap<object, any>();
+const RAW_TO_PROXY = new WeakMap<object, any>();
+const targetSources = new WeakMap<object, Map<any, any>>();
 const ITERATE = Symbol("swirl.iterate");
 
-let activeObserver = null;
-let activeOwner = null;
+let activeObserver: any = null;
+let activeOwner: any = null;
 let batchDepth = 0;
 let flushing = false;
 let flushScheduled = false;
 
-const queuedEffects = new Set();
+const queuedEffects = new Set<any>();
 
 function createSource() {
-  return { observers: new Set() };
+  return { observers: new Set<any>() };
 }
 
 function getPropertySource(target, key) {
@@ -350,7 +350,7 @@ function flushEffects() {
 function createEffect(compute, sync) {
   if (typeof compute !== "function") throw new TypeError("An effect requires a function.");
 
-  const observer = {
+  const observer: any = {
     kind: "effect",
     compute,
     sync,
@@ -377,7 +377,7 @@ export function $renderEffect(compute) {
   return createEffect(compute, true);
 }
 
-function createReactiveResource(compute, options = {}, writable = false) {
+function createReactiveResource(compute, options: any = {}, writable = false) {
   if (typeof compute !== "function") {
     throw new TypeError("A reactive resource requires a getter function.");
   }
@@ -416,7 +416,7 @@ function createReactiveResource(compute, options = {}, writable = false) {
   if (observer.owner) observer.owner.cleanups.add(dispose);
 
   const result = {};
-  const valueDescriptor = {
+  const valueDescriptor: PropertyDescriptor = {
     enumerable: true,
     configurable: false,
     get() {
@@ -476,7 +476,7 @@ function createReactiveResource(compute, options = {}, writable = false) {
   return result;
 }
 
-export function $computed(compute, options = {}) {
+export function $computed(compute, options: any = {}): any {
   return createReactiveResource(compute, options, false);
 }
 
@@ -487,7 +487,8 @@ function thenable(value) {
 }
 
 export class NotReadyError extends Error {
-  constructor(promise) {
+  readonly promise: Promise<unknown>;
+  constructor(promise: Promise<unknown>) {
     super("A reactive value is not ready.");
     this.name = "NotReadyError";
     this.promise = promise;
@@ -495,7 +496,7 @@ export class NotReadyError extends Error {
 }
 
 export class PendingReadError extends NotReadyError {
-  constructor(promise) {
+  constructor(promise: Promise<unknown>) {
     super(promise);
     this.name = "PendingReadError";
   }
@@ -590,7 +591,7 @@ function createStateSource(initialValue) {
 }
 
 /** Creates a writable ref or an abortable reactive resource. */
-export function $state(initialValue) {
+export function $state(initialValue): any {
   if (typeof initialValue === "function") {
     return createReactiveResource(initialValue, {}, true);
   }
@@ -899,7 +900,7 @@ function createResourceStore(resource) {
 }
 
 /** Returns a deeply reactive proxy for plain objects, arrays, Maps, and Sets. */
-export function $store(initialValue) {
+export function $store(initialValue): any {
   if (typeof initialValue === "function") {
     return createResourceStore($state(initialValue));
   }
@@ -935,7 +936,7 @@ export function flushSync() {
   flushEffects();
 }
 
-export function createOwner(parent = activeOwner, options = {}) {
+export function createOwner(parent: any = activeOwner, options: any = {}): any {
   const owner = {
     kind: "owner",
     parent: parent ?? null,
@@ -950,11 +951,11 @@ export function createOwner(parent = activeOwner, options = {}) {
   return owner;
 }
 
-export function getOwner() {
+export function getOwner(): any {
   return activeOwner;
 }
 
-export function captureOwner() {
+export function captureOwner(): any {
   return activeOwner;
 }
 
@@ -964,7 +965,7 @@ export function bindOwner(callback) {
   return (...args) => runWithOwner(owner, () => callback(...args));
 }
 
-export function runWithOwner(owner, callback) {
+export function runWithOwner(owner: any, callback: () => any): any {
   if (owner?.disposed) throw new Error("Cannot enter a disposed owner.");
   const previousOwner = activeOwner;
   activeOwner = owner ?? null;
@@ -975,7 +976,7 @@ export function runWithOwner(owner, callback) {
   }
 }
 
-export function disposeOwner(owner) {
+export function disposeOwner(owner: any): void {
   if (!owner || owner.disposed) return;
   owner.disposed = true;
   let firstError;
@@ -1032,7 +1033,7 @@ export function onMount(callback) {
   }
 
   let canceled = false;
-  let cleanup;
+  let cleanup: (() => void) | undefined;
 
   const cancel = () => {
     canceled = true;

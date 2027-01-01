@@ -3,7 +3,7 @@ import {
   ServerFunctionError, SERVER_FUNCTION_PROTOCOL_VERSION
 } from "./protocol.js";
 
-export async function invokeServerFunction(id, input, options = {}) {
+export async function invokeServerFunction(id: string, input: unknown, options: any = {}): Promise<any> {
   if (typeof id !== "string" || !id.trim()) throw new TypeError("A server function id is required.");
   const fetcher = options.fetch ?? globalThis.fetch;
   if (typeof fetcher !== "function") throw new Error("Fetch is unavailable in this runtime.");
@@ -33,7 +33,7 @@ export async function invokeServerFunction(id, input, options = {}) {
   if (!response.ok || body.ok !== true) {
     const error = body.error ? decodeServerFunctionValue(body.error) : null;
     if (error instanceof Error) {
-      error.status = response.status || error.status;
+      (error as Error & { status?: number }).status = response.status || (error as any).status;
       throw error;
     }
     throw new ServerFunctionError("Server function failed with HTTP " + response.status + ".", {
@@ -43,7 +43,7 @@ export async function invokeServerFunction(id, input, options = {}) {
   return decodeServerFunctionValue(body.value);
 }
 
-export function createServerFunction(id, defaults = {}) {
+export function createServerFunction(id: string, defaults: any = {}): any {
   if (typeof id !== "string" || !id.trim()) throw new TypeError("A server function id is required.");
   const reference = (input, options = {}) => invokeServerFunction(id, input, { ...defaults, ...options });
   Object.defineProperties(reference, {

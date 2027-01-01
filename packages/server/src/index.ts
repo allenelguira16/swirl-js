@@ -12,7 +12,8 @@ import {
 } from "@swirl-js/render";
 
 class RetryRender {
-  constructor(waitFor) { this.waitFor = waitFor; }
+  readonly waitFor: Promise<unknown>;
+  constructor(waitFor: Promise<unknown>) { this.waitFor = waitFor; }
 }
 
 const VOID_ELEMENTS = new Set([
@@ -64,7 +65,7 @@ function toKebabCase(value) {
 function styleToString(style) {
   if (typeof style === "string") return style;
   if (!style || typeof style !== "object") return "";
-  const declarations = [];
+  const declarations: string[] = [];
   for (const [key, value] of Object.entries(style)) {
     if (value === null || value === undefined || value === false || value === "") continue;
     const cssName = toKebabCase(key);
@@ -174,7 +175,7 @@ async function serializeValue(input, state) {
   const value = await resolveRaw(input, state.owner);
   if (value === null || value === undefined || typeof value === "boolean") return "";
   if (Array.isArray(value)) {
-    const output = [];
+    const output: string[] = [];
     for (const child of value) output.push(await serializeValue(child, state));
     return output.join("");
   }

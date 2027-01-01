@@ -62,8 +62,8 @@ function compareSpecificity(left, right) {
 }
 
 export function compileRoutes(routes) {
-  const candidates = [];
-  const visit = (nodes, parentPath, ancestors) => {
+  const candidates: any[] = [];
+  const visit = (nodes: any[], parentPath: string, ancestors: any[]) => {
     for (const route of nodes ?? []) {
       const pathless = route.path === undefined || route.path === "";
       const fullPath = pathless ? parentPath || "/" : joinPaths(parentPath || "/", route.path);

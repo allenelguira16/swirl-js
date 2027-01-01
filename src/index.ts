@@ -19,17 +19,16 @@ export * from "@swirl-js/render";
 export { renderToDOM, hydrateToDOM } from "@swirl-js/client";
 
 /** Creates a context Provider and its matching consumer function. */
-function getDeferredChildren(props) {
+function getDeferredChildren(props: any): () => any {
   const descriptor = Object.getOwnPropertyDescriptor(props, "children");
-  return descriptor && typeof descriptor.get === "function"
-    ? () => descriptor.get.call(props)
-    : () => props.children;
+  const getter = descriptor?.get;
+  return typeof getter === "function" ? () => getter.call(props) : () => props.children;
 }
 
-export function createContext() {
+export function createContext<T = any>(): [(props: { value: T; children?: any }) => any, () => T] {
   const key = Symbol("swirl.context");
 
-  function Provider(props) {
+  function Provider(props: { value: T; children?: any }): any {
     const owner = createOwner(getOwner());
     return runWithOwner(owner, () => {
       setOwnerContext(key, { value: props.value });
@@ -37,19 +36,19 @@ export function createContext() {
     });
   }
 
-  function useContext() {
+  function useContext(): T {
     const entry = getOwnerContext(key);
     if (entry === undefined) {
       throw new Error("Context was read without a matching Provider.");
     }
-    return entry.value;
+    return entry.value as T;
   }
 
   return [Provider, useContext];
 }
 
 /** Routes descendant render errors to a replaceable fallback region. */
-export function Catch(props) {
+export function Catch(props: any): any {
   const readChildren = getDeferredChildren(props);
   const parentBoundary = getOwnerContext(ERROR_BOUNDARY);
   const owner = createOwner(getOwner());
@@ -77,11 +76,11 @@ export function Catch(props) {
 }
 
 /** Displays fallback content while descendant reactive reads are pending. */
-export function Await(props) {
+export function Await(props: any): any {
   const readChildren = getDeferredChildren(props);
   const owner = createOwner(getOwner());
   const pending = $state(false);
-  const promises = new Set();
+  const promises = new Set<Promise<unknown>>();
   let hasResolvedChildren = false;
 
   const capture = (pendingError) => {
@@ -124,7 +123,7 @@ export function Await(props) {
 }
 
 /** Lazily loads a component and replaces the placeholder when it resolves. */
-export function lazy(loader, namedExport = "default", moduleId) {
+export function lazy(loader: () => Promise<any>, namedExport = "default", moduleId?: string): any {
   if (typeof loader !== "function") throw new TypeError("lazy() expects a loader function.");
   if (typeof namedExport !== "string" || namedExport.length === 0) {
     throw new TypeError("lazy() expects a non-empty component export name.");
@@ -186,7 +185,7 @@ export function lazy(loader, namedExport = "default", moduleId) {
 }
 
 /** Renders children into another DOM element after the component mounts. */
-export function Portal(props) {
+export function Portal(props: any): any {
   if (!props.mount) return null;
   onMount(() => insert(
     props.mount,

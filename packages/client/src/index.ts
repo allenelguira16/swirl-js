@@ -114,7 +114,7 @@ function claimDynamic(parent, marker, start, limit, parentOwner) {
   }
   const end = findDynamicEnd(start, limit);
   const regionOwner = createOwner(marker.owner && !marker.owner.disposed ? marker.owner : parentOwner);
-  let currentBranchOwner;
+  let currentBranchOwner: any;
   let first = true;
 
   const render = () => {
@@ -186,7 +186,7 @@ function claimValue(parent, value, cursor, limit, owner) {
 }
 
 /** Mounts a root component and returns an idempotent unmount function. */
-export function renderToDOM(component, container) {
+export function renderToDOM(component: any, container: Element | DocumentFragment): () => void {
   if (!container || typeof container.insertBefore !== "function") {
     throw new TypeError("renderToDOM() requires a DOM container.");
   }
@@ -211,7 +211,7 @@ export function renderToDOM(component, container) {
 }
 
 /** Claims existing server DOM and attaches reactive bindings without replacing it. */
-export function hydrateToDOM(component, container) {
+export function hydrateToDOM(component: any, container: Element | DocumentFragment): () => void {
   if (!container || typeof container.insertBefore !== "function") {
     throw new TypeError("hydrateToDOM() requires a DOM container.");
   }

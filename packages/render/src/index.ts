@@ -12,12 +12,14 @@ const DYNAMIC = Symbol("swirl.dynamic");
 const VNODE = Symbol("swirl.vnode");
 const TEMPLATE_NODE = Symbol("swirl.template-node");
 let vnodeModeDepth = 0;
+type DynamicMarker = { [DYNAMIC]: true; getter: () => any; owner: any };
+type RenderHandle = { firstNode?: Node; dispose: () => void };
 
 export function isVNodeMode() {
   return vnodeModeDepth > 0;
 }
 
-export function withVNodeMode(callback) {
+export function withVNodeMode<T>(callback: () => T): T {
   vnodeModeDepth += 1;
   try {
     return callback();
@@ -46,7 +48,7 @@ export function evaluateDynamic(value) {
   return owner && !owner.disposed ? runWithOwner(owner, value.getter) : value.getter();
 }
 
-export function createVNode(type, props = {}, namespace = "html") {
+export function createVNode(type: string, props: any = {}, namespace = "html"): any {
   return Object.freeze({ [VNODE]: true, type, props, namespace, owner: getOwner() });
 }
 
@@ -54,7 +56,7 @@ export function isVNode(value) {
   return value !== null && typeof value === "object" && value[VNODE] === true;
 }
 
-export function getVNodeInfo(value) {
+export function getVNodeInfo(value: any): any {
   if (!isVNode(value)) throw new TypeError("Expected a Swirl VNode.");
   return { type: value.type, props: value.props, namespace: value.namespace, owner: value.owner };
 }
@@ -63,7 +65,7 @@ export function isTemplateNode(value) {
   return value !== null && typeof value === "object" && value[TEMPLATE_NODE] === true;
 }
 
-export function getTemplateMarkup(value) {
+export function getTemplateMarkup(value: any): string {
   if (!isTemplateNode(value)) throw new TypeError("Expected a Swirl template node.");
   return value.markup;
 }
@@ -77,7 +79,7 @@ function normalizeEventName(prop) {
   const name = prop.slice(2, capture ? -7 : undefined);
   return { name: name.charAt(0).toLowerCase() + name.slice(1), capture };
 }
-export function bindProps(element, props = {}, namespace = "html") {
+export function bindProps(element: Element, props: any = {}, namespace = "html"): void {
   for (const name of Object.keys(props)) {
     if (name === "children" || name === "key") continue;
     const descriptor = Object.getOwnPropertyDescriptor(props, name);
@@ -97,7 +99,7 @@ export function bindProps(element, props = {}, namespace = "html") {
   }
 }
 
-export function dynamic(getter) {
+export function dynamic(getter: () => any): DynamicMarker {
   if (typeof getter !== "function") throw new TypeError("dynamic() expects a getter.");
   return Object.freeze({ [DYNAMIC]: true, getter, owner: getOwner() });
 }
@@ -111,7 +113,7 @@ function mountChild(parent, value, before) {
   }
 
   if (Array.isArray(value)) {
-    const disposers = [];
+    const disposers: Array<() => void> = [];
     let firstNode = before ?? undefined;
 
     try {
@@ -139,7 +141,7 @@ function mountChild(parent, value, before) {
     parent.insertBefore(start, before);
     parent.insertBefore(end, before);
 
-    let disposeCurrent = () => {};
+    let disposeCurrent: () => void = () => {};
     let disposed = false;
     const regionOwner = createOwner(value.owner && !value.owner.disposed ? value.owner : getOwner());
 
@@ -339,7 +341,7 @@ export function setStyle(element, style) {
 }
 
 /** Installs one stable listener; a dynamic marker updates only its callback cell. */
-export function setEvent(element, name, handler, options) {
+export function setEvent(element: Element, name: string, handler: any, options?: boolean | AddEventListenerOptions): () => void {
   let current;
   const read = isDynamic(handler) ? handler.getter : () => handler;
   const listener = (event) => current?.(event);
@@ -358,7 +360,7 @@ export function setEvent(element, name, handler, options) {
 }
 
 /** Mounts static or dynamic content at a stable insertion point. */
-export function insert(parent, value, before = null) {
+export function insert(parent: Node, value: any, before: Node | null = null): () => void {
   const handle = mountChild(parent, value, before);
   let disposed = false;
 
@@ -370,7 +372,7 @@ export function insert(parent, value, before = null) {
 }
 
 /** Mounts a function component inside an isolated lifetime scope. */
-export function mountComponent(parent, component, props = {}, before = null) {
+export function mountComponent(parent: Node, component: (props: any) => any, props: any = {}, before: Node | null = null): () => void {
   const owner = createOwner(getOwner());
   let remove = () => {};
 
@@ -396,6 +398,6 @@ export function mountComponent(parent, component, props = {}, before = null) {
   };
 }
 
-export function Fragment(props) {
+export function Fragment(props: { children?: any }): any {
   return props.children;
 }

@@ -8,8 +8,8 @@ import { compileRoutes, findRouteBranch, matchPath, normalizePath, toSegments } 
 
 export { createBrowserHistory, createMemoryHistory, compileRoutes, findRouteBranch, matchPath, normalizePath, toSegments };
 
-export const [RouterProvider, useRouter] = createContext();
-export const [RouteContextProvider, useRouteContext] = createContext();
+export const [RouterProvider, useRouter] = createContext<any>();
+export const [RouteContextProvider, useRouteContext] = createContext<any>();
 
 export function parseLocation(input = "/") {
   const url = new URL(input, "http://swirl.local");
@@ -40,7 +40,7 @@ function sameBranch(a, b) {
     a.branch.every((entry, index) => entry.route === b.branch[index].route);
 }
 
-export function createRouter(options) {
+export function createRouter(options: any): any {
   if (!options || !Array.isArray(options.routes)) {
     throw new TypeError("createRouter() expects a routes array.");
   }
@@ -67,7 +67,7 @@ export function createRouter(options) {
   const locationRef = state.location;
   let disposed = false;
   let revision = 0;
-  let controller;
+  let controller: AbortController | undefined;
 
   async function resolveTransition(url) {
     if (disposed) return;
@@ -108,7 +108,7 @@ export function createRouter(options) {
             if (result?.issues?.length) {
               const error = new Error(result.issues.map((issue) => issue.message).join("; "));
               error.name = "SearchValidationError";
-              error.issues = result.issues;
+              (error as Error & { issues: any[] }).issues = result.issues;
               throw error;
             }
             if (result?.value && typeof result.value === "object") {
@@ -220,7 +220,7 @@ function renderMatchedBranch(router, match, index = 0) {
   });
 }
 
-function RouterView(props) {
+function RouterView(props: any) {
   const router = props.router;
   return dynamic(() => {
     const error = router.state.error;
@@ -231,7 +231,7 @@ function RouterView(props) {
   });
 }
 
-export function Router(props) {
+export function Router(props: any) {
   const ownsRouter = !("router" in props);
   const router = ownsRouter ? createRouter(props) : props.router;
   if (ownsRouter) onDestroy(() => router.dispose());
@@ -243,7 +243,7 @@ export function RouteOutlet() {
   return jsx(RouterView, { router });
 }
 
-export function Outlet(props = {}) {
+export function Outlet(props: any = {}) {
   return props.children ?? null;
 }
 
@@ -254,8 +254,8 @@ export function useLocation() {
 const fallbackLocation = $store(parseLocation(
   typeof window === "undefined" ? "/" : window.location.pathname + window.location.search + window.location.hash
 ));
-const locationNavigations = new WeakMap();
-const navigationRegistrations = [];
+const locationNavigations = new WeakMap<object, any>();
+const navigationRegistrations: Array<{ location: any; router: any }> = [];
 
 function registerLocationNavigation(location, router) {
   locationNavigations.set(location, router);
@@ -400,7 +400,7 @@ function resolveHref(href, location, routePath) {
   return normalizePath(target.pathname) + target.search + target.hash;
 }
 
-export function isActiveRoute(path, location = $location, exact = true) {
+export function isActiveRoute(path: string, location: any = $location, exact = true) {
   if (EXTERNAL.test(path)) return false;
   const target = resolveHref(path, location, location.pathname);
   const targetURL = new URL(target, ROUTER_ORIGIN);
@@ -408,7 +408,7 @@ export function isActiveRoute(path, location = $location, exact = true) {
   return params !== null;
 }
 
-export function Link(props) {
+export function Link(props: any) {
   const router = useRouter();
   let routePath = router.state.match?.fullPath ?? router.state.location.pathname;
   try { routePath = useRouteContext().path; } catch {}
@@ -457,7 +457,10 @@ export function Link(props) {
 }
 
 export class RedirectSignal extends Error {
-  constructor(to, options = {}) {
+  readonly to: string;
+  readonly status: number;
+  readonly replace: boolean;
+  constructor(to: string, options: any = {}) {
     super("Redirect to " + to);
     this.name = "RedirectSignal";
     this.to = to;
@@ -465,7 +468,7 @@ export class RedirectSignal extends Error {
     this.replace = options.replace ?? true;
   }
 }
-export function redirect(to, options = {}) {
+export function redirect(to: string, options: any = {}) {
   throw new RedirectSignal(to, options);
 }
 export function isRedirect(error) {

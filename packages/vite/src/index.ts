@@ -4,7 +4,7 @@ const SCRIPT_RE = /\.[jt]sx?$/;
 const DEFAULT_EXCLUDE = /[/\\](node_modules|dist|\.git)[/\\]/;
 
 /** Vite integration for Swirl's Oxc JSX compiler. */
-export function swirl(options = {}) {
+export function swirl(options: any = {}) {
   return {
     name: "@swirl-js/vite",
     enforce: "pre",

@@ -2,7 +2,10 @@ const TAG = "@swirl-js/value";
 export const SERVER_FUNCTION_PROTOCOL_VERSION = 1;
 
 export class ServerFunctionError extends Error {
-  constructor(message, options = {}) {
+  readonly code: string;
+  readonly status: number;
+  readonly details?: unknown;
+  constructor(message: string, options: any = {}) {
     super(message);
     this.name = options.name || "ServerFunctionError";
     this.code = options.code || "SERVER_FUNCTION_ERROR";
@@ -71,7 +74,7 @@ export function decodeServerFunctionValue(value) {
     case "bigint": return BigInt(value[2]);
     case "date": return value[2] === null ? new Date(NaN) : new Date(value[2]);
     case "array": return value[2].map(decodeServerFunctionValue);
-    case "map": return new Map(value[2].map(([k, v]) => [decodeServerFunctionValue(k), decodeServerFunctionValue(v)]));
+    case "map": return new Map<any, any>(value[2].map(([k, v]) => [decodeServerFunctionValue(k), decodeServerFunctionValue(v)]));
     case "set": return new Set(value[2].map(decodeServerFunctionValue));
     case "object": {
       const result = {};
