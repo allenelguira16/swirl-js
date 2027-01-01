@@ -1,37 +1,37 @@
 # Vynn API compatibility target
 
-Swirl keeps Vynn's public API shape as the compatibility target. This table
-separates the first working implementation from the remaining framework
-milestones. Internal Vynn data structures are not compatibility requirements.
+Swirl keeps Vynn's public API shape as the compatibility target. The table
+distinguishes working behavior from remaining production milestones.
 
 | Vynn API | Swirl package | Current status |
 | --- | --- | --- |
-| $state and State | swirl-js, @swirl-js/reactivity | Basic sync and Promise-backed state; pending reads throw PendingReadError |
-| $store and Store | swirl-js, @swirl-js/reactivity | Plain objects, arrays, Map, Set |
-| $computed and Computed | swirl-js, @swirl-js/reactivity | Synchronous cached derived values |
-| $effect and $renderEffect | swirl-js, @swirl-js/reactivity | Fine-grained synchronous dependency collection |
+| $state and State | swirl-js, @swirl-js/reactivity | Sync values, Promise-backed values, abortable getters, generator getters, writable resource state |
+| $store and Store | swirl-js, @swirl-js/reactivity | Deep object/array/Map/Set stores, ref unwrapping on object properties, async resource initializer |
+| $computed and Computed | swirl-js, @swirl-js/reactivity | Cached sync/async/generator derivations, AbortSignal cancellation, equality options |
+| $effect and $renderEffect | swirl-js, @swirl-js/reactivity | Fine-grained dependency collection and owner cleanup |
 | batch, transaction, untrack | swirl-js, @swirl-js/reactivity | Implemented |
-| isPending and resolve | swirl-js, @swirl-js/reactivity | Promise-backed state |
-| onMount and onDestroy | swirl-js, @swirl-js/reactivity | Basic owner-scoped cleanup |
-| getOwner, createOwner, runWithOwner, disposeOwner | swirl-js, @swirl-js/reactivity | Implemented with explicit owner trees |
-| createContext | swirl-js | Provider/consumer with lazy children |
-| JSX, FC, PropsWithChildren, PropsWithRef | swirl-js | Initial public types |
-| Await | swirl-js | Initial pending-read fallback; full boundary semantics pending |
-| Catch | swirl-js | Initial synchronous fallback; reactive error boundary pending |
-| lazy | swirl-js | Initial promise-backed component loader |
+| isPending and resolve | swirl-js, @swirl-js/reactivity | Supports state, computed resources, and resource-backed stores |
+| onMount and onDestroy | swirl-js, @swirl-js/reactivity | Owner-scoped lifecycle; server owners suppress onMount |
+| getOwner, createOwner, runWithOwner, disposeOwner | swirl-js, @swirl-js/reactivity | Explicit owner trees; createOwner accepts identity options |
+| createContext | swirl-js | Provider/consumer with deferred children |
+| JSX, FC, PropsWithChildren, PropsWithRef | swirl-js | Public DOM/SVG and component types |
+| Await | swirl-js | Initial fallback and opt-in subsequent suspense; server string rendering awaits pending resources |
+| Catch | swirl-js | Reactive fallback for errors thrown in dynamic regions |
+| lazy | swirl-js | Shared loader, default/named exports, internal preload capability |
 | Portal | swirl-js | Client mount and owner cleanup |
 | renderToDOM | @swirl-js/client | Implemented |
-| hydrateToDOM | @swirl-js/client | Explicitly unavailable; it throws instead of duplicating server DOM |
-| renderToServer | @swirl-js/server | Not implemented |
+| hydrateToDOM | @swirl-js/client | Not implemented; it fails explicitly instead of duplicating server DOM |
+| renderToString | @swirl-js/server | DOM-free string renderer; awaits pending resources |
+| Streaming SSR | @swirl-js/server | Not implemented |
 | keyed and positional list reconciliation | @swirl-js/render | Not implemented |
-| compiled template factories and structural regions | @swirl-js/compiler, @swirl-js/render | Bootstrap lowering only; final render IR pending |
+| compiled template factories | @swirl-js/compiler, @swirl-js/render | Fully static JSX subtrees are hoisted and cached; partial dynamic templates and final binding IR remain |
 | Router, Route, Link, navigation and history | @swirl-js/router | Reserved for later rebuild |
 | Server function APIs and serialization | @swirl-js/server-function | Reserved for later rebuild |
-| Vite integration | @swirl-js/vite | CSR JSX transform |
+| Vite integration | @swirl-js/vite | JSX transform runs for client and SSR; server runtime emits HTML |
 
 ## Compatibility rules
 
-1. Components are ordinary functions and execute once per mounted instance.
+1. Components are ordinary functions and execute once per render instance.
 2. Reactive expressions are tracked independently of the component body.
 3. Component children remain lazy until the receiving component reads them.
 4. Context follows logical component ancestry, not DOM ancestry.
@@ -41,6 +41,6 @@ milestones. Internal Vynn data structures are not compatibility requirements.
 7. Public API names and JSX behavior are preserved where possible; any
    unavoidable semantic differences must be documented and tested.
 
-The first implementation intentionally does not preserve Vynn's owner
-representation, render helpers, list reconciler, template serializer, compiler
-lowerers, hydration markers, or renderer host abstraction.
+The rewrite does not preserve Vynn's internal owner representation, render
+helpers, list reconciler, SSR hydration markers, or renderer host abstraction.
+These are implementation details unless they affect documented public behavior.

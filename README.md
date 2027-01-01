@@ -38,7 +38,7 @@ and which require the compiler, SSR, hydration, or router milestones.
 Install workspace dependencies using pnpm.
 
 - pnpm build checks JavaScript syntax and workspace package names.
-- pnpm test runs the reactive core and compiler tests.
+- pnpm test runs reactive core, compiler, client, and server tests.
 - pnpm typecheck checks the public declaration files.
 - pnpm lint runs Oxlint.
 - pnpm format runs Oxfmt.

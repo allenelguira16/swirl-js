@@ -25,7 +25,7 @@
     "build": "node scripts/check-workspace.mjs",
     "check": "node scripts/check-workspace.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test packages/reactivity/test/reactivity.test.mjs packages/compiler/test/compiler.test.mjs packages/client/test/render.test.mjs",
+    "test": "node --test packages/reactivity/test/reactivity.test.mjs packages/compiler/test/compiler.test.mjs packages/client/test/render.test.mjs packages/server/test/server.test.mjs",
     "lint": "oxlint",
     "format": "oxfmt"
   },

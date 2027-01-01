@@ -49,9 +49,10 @@ Official references:
    regions.
 3. **Client backend** in @swirl-js/client: root ownership, browser mounting,
    and eventually DOM-claiming hydration.
-4. **Server backend** in @swirl-js/server: independent HTML serialization and
-   streaming. It must not create browser nodes or use the client renderer as an
-   intermediate representation.
+4. **Server backend** in @swirl-js/server: DOM-free HTML serialization and
+   pending-resource retries are implemented. Streaming and hydration markers
+   remain future work. It does not create browser nodes or use the client
+   renderer as an intermediate representation.
 5. **Compiler** in @swirl-js/compiler: source parsing, JSX normalization,
    compiler-only IR, diagnostics, client/server code generation, and maps.
 6. **Integration** in @swirl-js/vite, @swirl-js/router, and
@@ -77,11 +78,11 @@ The compiler pipeline is intended to be:
 7. Emit server instructions that serialize values and static chunks separately.
 8. Produce source maps and apply semantics-preserving optimizations.
 
-The current compiler milestone parses TSX and lowers JSX to direct JSX runtime
-calls. It supports components, lazy children, fragments, expression children,
-attributes, spreads, and basic SVG namespace propagation. It does not yet
-hoist static templates or emit the final compiler IR. That is the next compiler
-milestone, not a hidden feature.
+The current compiler parses TSX, lowers JSX to direct runtime calls, and
+hoists fully static JSX subtrees into module-level template factories. It
+supports components, lazy children, fragments, expression children, attributes,
+spreads, and basic SVG namespace propagation. It does not yet emit the final
+binding/region IR, partial static templates, or source maps.
 
 ## Component and child semantics
 
@@ -94,10 +95,12 @@ reads them. This lets a Provider establish context before descendants execute.
 Context follows logical component ancestry. A wrapper that does not consume its
 children should not instantiate them.
 
-The default renderer does not allocate an owner for every component function.
-Owners are explicit lifetime boundaries: root render, conditional branch,
-keyed row, provider, async/error boundary, or explicit scope. The compiler and
+The browser renderer does not allocate an owner for every component function.
+Owners are explicit lifetime boundaries: root render, dynamic branch, keyed
+row, provider, async/error boundary, or explicit scope. The compiler and
 renderer should not create owners merely to mirror the component call stack.
+The server renderer retains one root owner across pending-resource retries and
+does not rerun the root component.
 
 ## Renderer model
 
@@ -146,9 +149,9 @@ initial mount, or subtree disposal constant-time.
 4. Component props, deferred children, context, fragments, and lifecycle
    compatibility fixtures.
 5. Conditional and keyed/positional list regions.
-6. Server string rendering.
-7. DOM-claiming hydration.
-8. Await/resources, error boundaries, streaming SSR, and request isolation.
+6. Server string rendering (initial implementation complete).
+7. DOM-claiming hydration and SSR markers.
+8. Streaming SSR, request isolation, and boundary hardening.
 9. Router and server-function rebuilds.
 10. Cross-mode compatibility tests, memory profiling, and benchmarks.
 
