@@ -134,6 +134,11 @@ export function createRouter(options) {
       state.navigation = { status: "idle", location: null };
     } catch (error) {
       if (disposed || id !== revision || signal.aborted) return;
+      if (error instanceof RedirectSignal) {
+        if (error.replace) history.replace(error.to);
+        else history.push(error.to);
+        return;
+      }
       state.error = error;
       state.navigation = { status: "idle", location: null };
     }
@@ -325,11 +330,9 @@ export function Link(props) {
   const href = resolveHref(props.href, location, routePath);
   const active = isActiveRoute(href, location, props.exact ?? true);
   const anchorProps = {
-    href,
     target: props.target,
     download: props.download,
-    "aria-current": active ? "page" : undefined,
-    class: (props.class ?? "") + (active && props.activeClass ? " " + props.activeClass : ""),
+    children: props.children,
     onClick(event) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
           event.shiftKey || event.altKey || props.download !== undefined ||
@@ -343,20 +346,28 @@ export function Link(props) {
       router.navigate(href);
     }
   };
-  Object.defineProperty(anchorProps, "href", {
-    enumerable: true,
-    get() {
-      const current = router.state.location;
-      return resolveHref(props.href, current, routePath);
+  Object.defineProperties(anchorProps, {
+    href: {
+      enumerable: true,
+      get() {
+        return resolveHref(props.href, router.state.location, routePath);
+      }
+    },
+    "aria-current": {
+      enumerable: true,
+      get() {
+        return isActiveRoute(props.href, router.state.location, props.exact ?? true) ? "page" : undefined;
+      }
+    },
+    class: {
+      enumerable: true,
+      get() {
+        const activeNow = isActiveRoute(props.href, router.state.location, props.exact ?? true);
+        return ((props.class ?? "") + (activeNow && props.activeClass ? " " + props.activeClass : "")).trim();
+      }
     }
   });
-  Object.defineProperty(anchorProps, "aria-current", {
-    enumerable: true,
-    get() {
-      return isActiveRoute(props.href, router.state.location, props.exact ?? true) ? "page" : undefined;
-    }
-  });
-  return jsx("a", { ...anchorProps, children: props.children });
+  return jsx("a", anchorProps);
 }
 
 export class RedirectSignal extends Error {

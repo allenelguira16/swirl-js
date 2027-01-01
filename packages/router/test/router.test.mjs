@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   createMemoryHistory,
+  compileRoutes,
   createRouter,
   findRouteBranch,
   matchPath,
@@ -23,10 +24,7 @@ test("route matching prefers static paths over dynamic parameters", () => {
     { path: "/users/:id", component() {} },
     { path: "/users/new", component() {} }
   ];
-  const compiled = findRouteBranch(
-    routes.map((route) => ({ route, fullPath: route.path, branch: [{ route, fullPath: route.path }] })),
-    "/users/new"
-  );
+  const compiled = findRouteBranch(compileRoutes(routes), "/users/new");
   assert.equal(compiled.route.path, "/users/new");
 });
 
