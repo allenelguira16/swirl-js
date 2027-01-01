@@ -16,7 +16,8 @@ test("Vite transforms JSX modules for SSR without switching to the browser rende
   assert.equal(failed, false);
   assert.ok(result);
   assert.match(result.code, /swirl-js\/jsx-runtime/);
-  assert.match(result.code, /_jsx\(/);
+  assert.match(result.code, /template as _template/);
+  assert.match(result.code, /_template0\(\)/);
 });
 
 test("Vite skips non-JSX and dependency modules", () => {
