@@ -93,6 +93,7 @@ test("Await renders its fallback for a pending state and resumes after resolutio
   };
 
   const unmount = renderToDOM(app, container);
+  await Promise.resolve();
   assert.equal(container.textContent, "Loading...");
 
   finish("Ready");

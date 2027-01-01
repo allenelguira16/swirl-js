@@ -177,7 +177,7 @@ function createCompiler(source, filename, options) {
     const tag = intrinsic ? JSON.stringify(rawName) : expressionName(opening.name);
     if (!tag) throw new Error(filename + ": Unsupported JSX element name.");
 
-    // foreignObject itself belongs to the SVG namespace, but its descendants
+    // foreignObject itself belongs to the SVG inheritedNamespace, but its descendants
     // switch back to HTML. Namespace of a node and its children are distinct.
     const elementNamespace = rawName === "svg" ? "svg" : inheritedNamespace;
     const childNamespace = rawName === "foreignObject" && elementNamespace === "svg"
@@ -187,7 +187,7 @@ function createCompiler(source, filename, options) {
     const properties = [];
     for (const attribute of opening.attributes || []) {
       if (attribute.type === "JSXSpreadAttribute") {
-        properties.push("..." + expression(attribute.argument, namespace));
+        properties.push("..." + expression(attribute.argument, inheritedNamespace));
         continue;
       }
 
@@ -203,10 +203,10 @@ function createCompiler(source, filename, options) {
         const expressionNode = attribute.value.expression;
         if (expressionNode?.type === "JSXEmptyExpression") continue;
         properties.push(
-          "get " + key + "() { return (" + expression(expressionNode, namespace) + "); }"
+          "get " + key + "() { return (" + expression(expressionNode, inheritedNamespace) + "); }"
         );
       } else {
-        properties.push(key + ": " + attributeValue(attribute, namespace));
+        properties.push(key + ": " + attributeValue(attribute, inheritedNamespace));
       }
     }
 
