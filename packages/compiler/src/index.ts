@@ -57,7 +57,7 @@ function applyEdits(source, start, end, edits) {
 
 function normalizeJSXText(text) {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
-  const normalized = [];
+  const normalized: string[] = [];
 
   for (let index = 0; index < lines.length; index += 1) {
     let line = lines[index].replace(/\t/g, " ");
@@ -255,9 +255,8 @@ function createCompiler(source, filename, options: any) {
   }
 
   function registerStaticTemplate(markup) {
-    let identifier = templateNames.get(markup);
-    if (!identifier) {
-      identifier = freshIdentifier(source, "_template" + templates.length);
+    const identifier = templateNames.get(markup) ?? freshIdentifier(source, "_template" + templates.length);
+    if (!templateNames.has(markup)) {
       templateNames.set(markup, identifier);
       templates.push({ identifier, markup });
     }

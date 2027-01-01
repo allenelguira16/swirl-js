@@ -36,16 +36,19 @@ export function encodeServerFunctionValue(value, seen = new WeakSet()) {
       encodeServerFunctionValue(k, seen), encodeServerFunctionValue(v, seen)
     ])];
     if (value instanceof Set) return [TAG, "set", [...value].map(v => encodeServerFunctionValue(v, seen))];
-    if (value instanceof Error) return [TAG, "error", {
-      name: value.name, message: value.message, code: value.code, status: value.status,
-      details: value.details === undefined ? undefined : encodeServerFunctionValue(value.details, seen)
-    }];
+    if (value instanceof Error) {
+      const error = value as ServerFunctionError;
+      return [TAG, "error", {
+        name: error.name, message: error.message, code: error.code, status: error.status,
+        details: error.details === undefined ? undefined : encodeServerFunctionValue(error.details, seen)
+      }];
+    }
     if (Array.isArray(value)) return [TAG, "array", value.map(v => encodeServerFunctionValue(v, seen))];
     const proto = Object.getPrototypeOf(value);
     if (proto !== Object.prototype && proto !== null) {
       throw new TypeError("Only plain objects, arrays, Date, BigInt, Map, Set, and Error values are supported.");
     }
-    const entries = [];
+    const entries: Array<[string, unknown]> = [];
     for (const key of Object.keys(value)) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
       if (!descriptor || !("value" in descriptor)) throw new TypeError("Accessor properties cannot cross a server-function boundary.");

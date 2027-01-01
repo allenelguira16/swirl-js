@@ -60,7 +60,7 @@ export function createBrowserHistory(initialUrl?: string) {
       window.history.replaceState(window.history.state, "", target.href);
     }
   }
-  const listeners = new Set();
+  const listeners = new Set<(location: string) => void>();
   const read = () => window.location.pathname + window.location.search + window.location.hash;
   const notify = () => { for (const listener of [...listeners]) listener(read()); };
   const onPopState = () => notify();

@@ -248,7 +248,7 @@ export function Outlet(props: any = {}) {
 }
 
 export function useLocation() {
-  return useRouter().state.location;
+  return (useRouter as () => any)().state.location;
 }
 
 const fallbackLocation = $store(parseLocation(

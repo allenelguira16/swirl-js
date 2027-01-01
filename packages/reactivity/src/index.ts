@@ -382,7 +382,7 @@ function createReactiveResource(compute, options: any = {}, writable = false) {
     throw new TypeError("A reactive resource requires a getter function.");
   }
 
-  const observer = {
+  const observer: any = {
     kind: writable ? "resource" : "computed",
     compute,
     sources: new Set(),
