@@ -98,7 +98,7 @@ test("Await renders its fallback for a pending state and resumes after resolutio
 
   finish("Ready");
   await pending;
-  await Promise.resolve();
+  await new Promise((resolvePromise) => setImmediate(resolvePromise));
   assert.equal(container.textContent, "Ready");
 
   unmount();
