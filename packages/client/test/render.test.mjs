@@ -191,3 +191,41 @@ test("lazy component instances all update from the shared loader", async () => {
   unmount();
   dom.window.close();
 });
+
+
+test("Await only re-shows the fallback for later pending work when suspense is enabled", async () => {
+  const dom = setupDOM();
+  const container = document.createElement("div");
+  const refresh = $state(false);
+  let finish;
+
+  const value = $computed(() => {
+    if (!refresh.value) return "Ready";
+    return new Promise((resolvePromise) => { finish = resolvePromise; });
+  });
+
+  const app = () => {
+    const props = { fallback: "Loading..." };
+    Object.defineProperty(props, "children", {
+      enumerable: true,
+      get() {
+        return jsx("p", { children: [dynamic(() => value.value)] });
+      }
+    });
+    return jsx(Await, props);
+  };
+
+  const unmount = renderToDOM(app, container);
+  await new Promise((resolvePromise) => setImmediate(resolvePromise));
+  assert.equal(container.textContent, "Ready");
+
+  refresh.value = true;
+  assert.equal(container.textContent, "Ready");
+
+  finish("Updated");
+  await new Promise((resolvePromise) => setImmediate(resolvePromise));
+  assert.equal(container.textContent, "Updated");
+
+  unmount();
+  dom.window.close();
+});

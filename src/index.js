@@ -82,8 +82,11 @@ export function Await(props) {
   const owner = createOwner(getOwner());
   const pending = $state(false);
   const promises = new Set();
+  let hasResolvedChildren = false;
 
   const capture = (pendingError) => {
+    if (hasResolvedChildren && !props.suspense) return;
+
     const promise = pendingError?.promise;
     if (!promise || typeof promise.then !== "function" || promises.has(promise)) return;
 
@@ -105,9 +108,19 @@ export function Await(props) {
 
   runWithOwner(owner, () => setOwnerContext(PENDING_BOUNDARY, capture));
 
-  return runWithOwner(owner, () => dynamic(() =>
-    pending.value ? (props.fallback ?? null) : readChildren()
-  ));
+  return runWithOwner(owner, () => dynamic(() => {
+    if (pending.value) return props.fallback ?? null;
+
+    const children = readChildren();
+    if (!hasResolvedChildren) {
+      // Descendant regions mount synchronously after this getter returns.
+      // Wait one microtask so their pending reads can register first.
+      queueMicrotask(() => {
+        if (!owner.disposed && promises.size === 0) hasResolvedChildren = true;
+      });
+    }
+    return children;
+  }));
 }
 
 /** Lazily loads a component and replaces the placeholder when it resolves. */
