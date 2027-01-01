@@ -17,3 +17,12 @@ default. Origin allowlists and request body limits are configurable.
 This is a transport foundation only. It does not yet extract `"use server"`
 functions, split client/server modules, discover actions, or register Vite
 endpoints automatically. No Vynn server-function API was present to port.
+
+
+## Server endpoint integration
+
+Mount `createServerFunctionHandler(registry)` under the configured endpoint
+prefix in the host server or framework adapter. The package intentionally does
+not add hidden Vite middleware or register handlers globally. Keep handler
+registration in server-only modules and import client references from the
+client entry point.

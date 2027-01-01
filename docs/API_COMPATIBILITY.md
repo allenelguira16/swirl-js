@@ -25,8 +25,8 @@ distinguishes working behavior from remaining production milestones.
 | Streaming SSR | @swirl-js/server | Not implemented |
 | keyed and positional list reconciliation | @swirl-js/render | Not implemented |
 | compiled template factories | @swirl-js/compiler, @swirl-js/render | Fully static JSX subtrees are hoisted and cached; partial dynamic templates and final binding IR remain |
-| Router, Route, Link, navigation and history | @swirl-js/router | Reserved for later rebuild |
-| Server function APIs and serialization | @swirl-js/server-function | Reserved for later rebuild |
+| Router, Link, nested routes, history and navigation | @swirl-js/router | Core browser/memory routing, params, wildcard matching, search validation, async guards, lazy preload, redirects, and reactive links implemented; file-route generation and scroll restoration remain |
+| Server function transport | @swirl-js/server-function | Experimental Fetch RPC, handler registry, client references, tagged serialization, origin/body limits, and error redaction; no `"use server"` transform or automatic endpoint integration |
 | Vite integration | @swirl-js/vite | JSX transform runs for client and SSR; server runtime emits HTML |
 
 ## Compatibility rules

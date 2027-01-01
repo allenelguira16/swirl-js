@@ -157,3 +157,19 @@ initial mount, or subtree disposal constant-time.
 
 Benchmarking is deliberately deferred until the implementation is correct
 enough to compare equivalent workloads.
+
+
+## Router and server-function milestones
+
+The router now has isolated instances, nested branch matching, browser and memory
+history, parameter and wildcard matching, Standard Schema search validation,
+abortable guards, lazy preloading, redirects, and reactive links. File-based
+manifest generation and browser scroll restoration remain future work.
+
+The server-function package is a transport layer rather than a compiler feature.
+Client references call registered server handlers through Fetch. The server
+handler accepts a finite allowlist, passes an AbortSignal and request context,
+bounds request bodies, can enforce an origin allowlist, and redacts unknown
+exceptions. Automatic `"use server"` extraction and client/server module
+splitting remain future compiler and Vite work. No server-function API existed
+in the Vynn source tree to preserve.
