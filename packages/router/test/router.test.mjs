@@ -1,11 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+import { renderToDOM } from "@swirl-js/client";
+import { jsx } from "swirl-js/jsx-runtime";
 
 import {
   createMemoryHistory,
   compileRoutes,
   createRouter,
   findRouteBranch,
+  Link,
+  Router,
   matchPath,
   navigate,
   normalizePath,
@@ -90,4 +95,60 @@ test("router location stays stable and can navigate outside route components", a
   assert.equal(router.state.params.id, "3");
   router.dispose();
   history.dispose();
+});
+
+
+test("Link intercepts same-origin navigation and renders the next nested route", async () => {
+  const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
+  const previous = {
+    window: globalThis.window,
+    document: globalThis.document,
+    Node: globalThis.Node,
+    Element: globalThis.Element,
+    HTMLElement: globalThis.HTMLElement
+  };
+  globalThis.window = dom.window;
+  globalThis.document = dom.window.document;
+  globalThis.Node = dom.window.Node;
+  globalThis.Element = dom.window.Element;
+  globalThis.HTMLElement = dom.window.HTMLElement;
+
+  const history = createMemoryHistory({ initialEntries: ["/"] });
+  const router = createRouter({
+    history,
+    routes: [
+      {
+        path: "/",
+        component: () => jsx("main", {
+          children: jsx(Link, { href: "/about", activeClass: "active", children: "About" })
+        })
+      },
+      { path: "/about", component: () => jsx("h1", { children: "About page" }) }
+    ]
+  });
+  const container = document.createElement("div");
+  const unmount = renderToDOM(() => jsx(Router, { router }), container);
+
+  try {
+    const link = container.querySelector("a");
+    assert.ok(link);
+    assert.equal(link.getAttribute("href"), "/about");
+    assert.equal(link.textContent, "About");
+
+    link.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
+    await new Promise((resolve) => setImmediate(resolve));
+
+    assert.equal(history.location, "/about");
+    assert.equal(router.state.location.pathname, "/about");
+    assert.equal(container.querySelector("h1")?.textContent, "About page");
+  } finally {
+    unmount();
+    router.dispose();
+    history.dispose();
+    dom.window.close();
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete globalThis[key];
+      else globalThis[key] = value;
+    }
+  }
 });
